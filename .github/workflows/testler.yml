@@ -1,0 +1,20 @@
+name: testler
+
+# Fast checks without building the image.
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 10
+    steps:
+      - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck
+      - uses: actions/checkout@v4
+      - run: bats tests/session.bats tests/disk.bats
+      - if: always()
+        run: shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot $(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)

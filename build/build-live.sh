@@ -15,8 +15,8 @@ apt-get install -y -q --no-install-recommends \
 
 cd "$root"
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot \
-    live/config/includes.chroot/usr/local/bin/*
-bats tests/session.bats
+    live/config/includes.chroot/usr/local/*bin/*
+bats tests/session.bats tests/disk.bats
 
 # Build in a scratch copy so root-owned files never end up in the checkout.
 work=$(mktemp -d)
