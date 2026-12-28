@@ -73,3 +73,15 @@ mount_partition() {
     [ "$count" -eq 5 ]
     [ "$before" = "$after" ]
 }
+
+@test "every persistent folder exists in the system" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(while read -r folder _; do
+        [ -d "$root$folder" ] || echo "$folder"
+    done < "$root/usr/local/share/oyun-os/persistence.conf")
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
