@@ -1,0 +1,11 @@
+#!/bin/bash
+# Tells the firewall which networks this console is directly connected to.
+set -euo pipefail
+
+export PATH="$PATH:/usr/sbin:/sbin"
+networks=$(ip -json -4 route show scope link |
+    jq -r '[.[].dst | select(. != "default")] | unique | join(", ")')
+{
+    echo "flush set inet oyun local_networks"
+    [ -z "$networks" ] || echo "add element inet oyun local_networks { $networks }"
+} | nft -f -

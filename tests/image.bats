@@ -85,3 +85,13 @@ mount_partition() {
     rmdir "$root"
     [ -z "$missing" ] || { echo "missing: $missing"; false; }
 }
+
+@test "the image contains no private SSH key" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    found=$(grep -rlE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' "$root/etc" "$root/root" "$root/home" "$root/var/lib" || true)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$found" ] || { echo "found: $found"; false; }
+}

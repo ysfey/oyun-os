@@ -50,3 +50,5 @@ wireplumber
 alsa-ucm-conf
 libgpg-error0
 retroarch
+openssh-server
+nftables

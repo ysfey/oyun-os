@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds oyun-os.img on Debian 13 as root. Used by the cloud build.
-# TEST_SSH_PUBKEY adds key-only SSH access for automated tests. Never ship that image.
+# SSH_PUBKEY is the public key that may log in; without it the image has no SSH access.
 # Usage: build-live.sh OUTPUT_DIR
 set -euo pipefail
 
@@ -11,12 +11,13 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q --no-install-recommends \
     live-build bats shellcheck curl ca-certificates jq rsync xz-utils zstd \
-    dosfstools mtools e2fsprogs exfatprogs gdisk fdisk parted grub-common cpio file
+    dosfstools mtools e2fsprogs exfatprogs gdisk fdisk parted grub-common cpio file \
+    openssh-server nftables
 
 cd "$root"
-shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot \
-    live/config/includes.chroot/usr/local/*bin/*
-bats tests/session.bats tests/disk.bats
+mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
+shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
+bats tests/session.bats tests/disk.bats tests/ssh.bats
 
 # Build in a scratch copy so root-owned files never end up in the checkout.
 work=$(mktemp -d)
@@ -28,12 +29,9 @@ curl -fL --retry 5 -o "$files/opt/ES-DE_x64.AppImage" \
     https://packages.es-de.org/release/3.5.0/ES-DE_x64.AppImage
 (cd "$files/opt" && sha256sum --check "$root/build/checksums.sha256")
 
-if [ -n "${TEST_SSH_PUBKEY:-}" ]; then
-    echo openssh-server > config/package-lists/test.list.chroot
-    mkdir -p "$files/etc/ssh/sshd_config.d"
-    echo "$TEST_SSH_PUBKEY" > "$files/etc/ssh/oyunos_test_key"
-    printf 'AuthorizedKeysFile /etc/ssh/oyunos_test_key\nPasswordAuthentication no\n' \
-        > "$files/etc/ssh/sshd_config.d/10-test.conf"
+if [ -n "${SSH_PUBKEY:-}" ]; then
+    mkdir -p "$files/etc/ssh"
+    echo "$SSH_PUBKEY" > "$files/etc/ssh/oyun_authorized_keys"
 fi
 
 # Windows does not keep Unix modes, so derive them: scripts are executable.

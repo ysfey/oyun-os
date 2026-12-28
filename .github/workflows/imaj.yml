@@ -22,10 +22,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test the image
         env:
-          TEST_SSH_PUBKEY: ${{ vars.TEST_SSH_PUBKEY }}
+          SSH_PUBKEY: ${{ vars.SSH_PUBKEY }}
         run: |
           mkdir -p out
-          docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -e TEST_SSH_PUBKEY \
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -e SSH_PUBKEY \
             debian:trixie bash /src/build/build-live.sh /src/out
       - name: Keep the image for a few days
         uses: actions/upload-artifact@v4

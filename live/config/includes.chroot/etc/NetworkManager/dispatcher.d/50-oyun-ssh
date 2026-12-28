@@ -1,0 +1,5 @@
+#!/bin/sh
+# Keeps the firewall's list of local networks current.
+case $2 in
+    up | down | dhcp4-change | reapply) exec /usr/local/sbin/oyun-ssh-net ;;
+esac

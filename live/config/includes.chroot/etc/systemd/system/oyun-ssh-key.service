@@ -1,0 +1,12 @@
+[Unit]
+Description=Create the SSH identity of this console
+After=local-fs.target
+Before=ssh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/oyun-ssh-key
+
+[Install]
+WantedBy=multi-user.target

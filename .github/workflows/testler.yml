@@ -10,11 +10,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      options: --cap-add NET_ADMIN
     timeout-minutes: 10
     steps:
-      - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck
+      - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck openssh-server nftables
       - uses: actions/checkout@v4
-      - run: bats tests/session.bats tests/disk.bats
+      - run: bats tests/session.bats tests/disk.bats tests/ssh.bats
       - if: always()
         run: shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot $(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)

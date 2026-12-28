@@ -1,0 +1,11 @@
+#!/bin/bash
+# Creates this console's own SSH identity once, on the save partition.
+set -euo pipefail
+
+key=/var/lib/oyun-ssh/ssh_host_ed25519_key
+[ ! -s "$key" ] || exit 0
+rm -f "$key.new" "$key.new.pub"
+ssh-keygen -q -t ed25519 -N '' -C oyunos -f "$key.new"
+sync
+mv "$key.new.pub" "$key.pub"
+mv "$key.new" "$key"
