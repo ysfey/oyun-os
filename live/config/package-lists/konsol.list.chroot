@@ -7,9 +7,12 @@ dbus-user-session
 sudo
 locales
 network-manager
+wpasupplicant
+wireless-regdb
 bluez
 rfkill
 firmware-iwlwifi
+firmware-atheros
 firmware-realtek
 firmware-misc-nonfree
 firmware-intel-graphics

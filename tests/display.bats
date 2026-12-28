@@ -73,3 +73,8 @@ cards='[{"name":"alsa_card.pci-0000_00_1f.3","profiles":{
             "$BATS_TEST_DIRNAME/../live/config/includes.chroot/etc/systemd/logind.conf.d/kapak.conf"
     done
 }
+
+@test "many TV events in a row are never refused" {
+    unit="$BATS_TEST_DIRNAME/../live/config/includes.chroot/etc/systemd/system/oyun-display.service"
+    sed -n '/^\[Unit\]/,/^\[Service\]/p' "$unit" | grep -qx 'StartLimitIntervalSec=0'
+}

@@ -41,7 +41,7 @@ if [ "${1:-}" = bluetooth ]; then bluetooth; exit; fi
 
 tool=$(cat "${1:?usage: oyun-ayar [--check] ENTRY.ayar}")
 case $tool in
-    wifi) command=(sudo nmtui) ;;
+    wifi) command=(sudo nmtui connect) ;;
     bluetooth) command=("$0" bluetooth) ;;
     *) echo "oyun-ayar: unknown tool: $tool" >&2; exit 2 ;;
 esac

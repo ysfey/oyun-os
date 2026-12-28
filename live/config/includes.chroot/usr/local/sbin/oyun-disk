@@ -80,6 +80,9 @@ format() {
     local device=$1 label=$2 dir
     case $label in
         OYUNLAR) mkfs.exfat -L "$label" "$device" ;;
+        # live-boot also looks for the label "persistence". It may only find the
+        # partition by its name, which it gets when it is finished.
+        persistence) mkfs.ext4 -q -F -m 0 -L kayitlar "$device" ;;
         *) mkfs.ext4 -q -F -m 0 -L "$label" "$device" ;;
     esac
     if [ "$label" = persistence ]; then
@@ -116,6 +119,8 @@ apply() {
             udevadm settle
         fi
         [ -b "$device" ] || { echo "oyun-disk: $device did not appear" >&2; exit 1; }
+        # An older installation may have left a file system at the same place.
+        wipefs --quiet --all "$device"
         format "$device" "$label"
         sync
         # Only a finished partition gets its final name.

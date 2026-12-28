@@ -17,7 +17,7 @@ apt-get install -y -q --no-install-recommends \
 cd "$root"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
-bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
+bats tests/apply.bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
     tests/systems.bats
 
 # Build in a scratch copy so root-owned files never end up in the checkout.

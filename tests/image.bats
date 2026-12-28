@@ -108,3 +108,21 @@ mount_partition() {
     [ -z "$missing" ] || { echo "missing: $missing"; false; }
     [ "$layouts" -gt 100 ]
 }
+
+@test "booting never mounts other disks to look for saves" {
+    mount_partition 1
+    grep -q ' persistence persistence-storage=filesystem ' "$mnt/live/slot.cfg"
+}
+
+@test "Wi-Fi works with Intel, Realtek and Atheros cards" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(for path in usr/sbin/wpa_supplicant usr/lib/firmware/ath10k usr/lib/firmware/rtlwifi; do
+        [ -e "$root/$path" ] || echo "$path"
+    done
+    compgen -G "$root/usr/lib/firmware/iwlwifi-*" > /dev/null || echo iwlwifi)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}

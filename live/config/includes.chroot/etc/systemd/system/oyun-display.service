@@ -1,5 +1,7 @@
 [Unit]
 Description=Send picture and sound to the TV
+# A TV that wakes up may send many events; the last one counts.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
