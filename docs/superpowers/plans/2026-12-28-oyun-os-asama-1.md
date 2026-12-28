@@ -2,9 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Lenovo 80TV'yi USB'den açılan, televizyonda gamepad ile kullanılan ES-DE tabanlı bir konsola çeviren ISO'yu üretmek.
+**Goal:** Lenovo 80TV'yi USB'den açılan, televizyonda gamepad ile kullanılan ES-DE tabanlı bir konsola çeviren disk imajını üretmek.
 
-**Architecture:** VirtualBox'taki Debian 13 derleme makinesi, bu depodaki `live-build` ayarlarından hibrit ISO üretir. ISO parolasız oturum açar, Xorg + Openbox üzerinde ES-DE'yi başlatır. İlk açılışta USB'nin boş alanında kayıt (ext4) ve oyun (exFAT) bölümleri oluşur.
+**Architecture:** VirtualBox'taki Debian 13 derleme makinesi, bu depodaki `live-build` ayarlarından sistemi, `make-image.sh` ile GPT disk imajını üretir. Sistem parolasız oturum açar, Xorg + Openbox üzerinde ES-DE'yi başlatır. İlk açılışta USB'nin boş alanında ikinci sistem, kayıt (ext4) ve oyun (exFAT) bölümleri oluşur.
+
+**28 Aralık değişikliği:** Kullanıcı ev ağından SSH ve güncellemeye hazır disk düzeni istedi. Görev 4A ve 4B eklendi, Görev 4, 7 ve 8 buna göre değişti. Görev 2 ve 3 metinlerindeki ISO çıktısı Görev 4A'dan sonra `out/oyun-os.img` olur. Sıra: 3, 4A, 4, 4B, 5, 6, 7, 8.
 
 **Tech Stack:** Debian 13.8 trixie, live-build, live-boot, Xorg, Openbox, PipeWire, ES-DE 3.5.0, RetroArch 1.20.0, Bash, bats, shellcheck.
 
@@ -19,6 +21,7 @@
 - Masaüstü ortamı ve web tarayıcısı kurulmaz.
 - Mevcut `Arch-Oyun` sanal makinesine dokunulmaz.
 - KIOXIA USB'ye yazmadan önce kullanıcıdan ayrıca onay alınır.
+- SSH yalnızca yerel ağdan, yalnızca anahtarla ve yalnızca `oyuncu` hesabıyla çalışır. Özel anahtar `cache/` dışına çıkmaz.
 - İndirilen her dosyanın özeti `build/checksums.sha256` içinde sabitlenir. Uyuşmazlık derlemeyi durdurur.
 - Betikler `set -euo pipefail` kullanır ve `shellcheck` uyarısı vermez.
 
@@ -88,24 +91,52 @@
 - [ ] **Step 6:** Testleri çalıştır. Beklenen: PASS. ISO'yu derle, ekran görüntüsünde ES-DE'yi ve menüden kapatmanın makineyi kapattığını doğrula.
 - [ ] **Step 7:** Commit: `feat: boot straight into ES-DE`
 
-### Task 4: Kayıt ve oyun bölümleri
+### Task 4A: İki sistemli disk imajı
+
+**Files:** Modify `build/make-image.sh`, `build/build-iso.sh`, `build/test-vm.ps1`; Create `build/grub.cfg`; Test `tests/image.bats`
+
+**Interfaces:**
+- Produces: `make-image.sh BINARY_DIR OUTPUT_IMG`, `out/oyun-os.img`. GPT bölüm adları: `OYUNOS-EFI` (256 MiB FAT32), `OYUNOS-A` (2,5 GiB ext4, içinde `live/`).
+- Produces: ESP'de `/EFI/BOOT/BOOTX64.EFI`, `grub.cfg` ve `grubenv`. `grubenv` içindeki `yuva` değişkeni `A` veya `B` olur, yoksa `A` kullanılır. Çekirdek satırına `live-media=/dev/disk/by-partlabel/OYUNOS-<yuva>` eklenir.
+
+- [ ] **Step 1:** Testleri yaz: `image has a valid GPT with OYUNOS-EFI and OYUNOS-A`; `EFI partition contains the default UEFI boot file`; `slot A contains kernel, initrd and squashfs`; `system fills at most 80 percent of slot A`; `adding slot B, save and game partitions leaves EFI and slot A unchanged`; `grub.cfg passes grub-script-check`.
+- [ ] **Step 2:** `bats tests/image.bats` çalıştır. Beklenen: FAIL.
+- [ ] **Step 3:** İmajı `sgdisk`, `mkfs.vfat`, `mtools` ve `mkfs.ext4 -d` ile, blok aygıtı bağlamadan üret. Seçilen yuvada çekirdek yoksa `grub.cfg` diğer yuvayı dener.
+- [ ] **Step 4:** Testleri çalıştır. Beklenen: PASS. Test makinesinde `findmnt -no SOURCE /run/live/medium` çıktısı `OYUNOS-A` bölümü olsun.
+- [ ] **Step 5:** Commit: `feat: disk image with two system slots`
+
+### Task 4: İkinci sistem, kayıt ve oyun bölümleri
 
 **Files:** Create `ROOT/usr/local/sbin/oyun-disk`, `ROOT/etc/systemd/system/oyun-disk.service`; Test `tests/disk.bats`, `tests/fixtures/lsblk-*.json`
 
 **Interfaces:**
 - Produces: `oyun-disk plan`, hedef diski ve yapılacak bölümleri yazar, hiçbir şeyi değiştirmez.
 - Produces: `oyun-disk apply`, planı uygular ve yeniden başlatır.
-- Produces: `persistence` etiketli 6 GiB ext4 ve kalan alanda `OYUNLAR` etiketli exFAT. Oyunlar `/media/oyunlar/ROMs` altında görünür.
+- Produces: `OYUNOS-B` adlı 2,5 GiB boş ext4, `persistence` etiketli 6 GiB ext4 ve kalan alanda `OYUNLAR` etiketli exFAT. Oyunlar `/media/oyunlar/ROMs` altında görünür.
 
-Hedef disk yalnızca `/run/live/medium` kaynağının üst diskidir. Aşağıdakilerin herhangi birinde betik hiçbir şey yazmadan 0 koduyla çıkar ve nedenini günlüğe yazar: kaynak bulunamadı, aygıt türü `disk` değil, diskte ISO'nun 2 bölümünden fazlası var ve bunlar bizim etiketlerimiz değil, sonda 8 GiB'tan az boşluk var.
+Hedef disk yalnızca `/run/live/medium` kaynağının üst diskidir. Aşağıdakilerin herhangi birinde betik hiçbir şey yazmadan 0 koduyla çıkar ve nedenini günlüğe yazar: kaynak bulunamadı, aygıt türü `disk` değil, diskte `OYUNOS-EFI`, `OYUNOS-A`, `OYUNOS-B`, `persistence` ve `OYUNLAR` dışında bir bölüm var, eksik bölümler için sonda 12 GiB'tan az boşluk var.
 
-- [ ] **Step 1:** Testleri yaz: `selects only the live medium disk`, `ignores internal NVMe and SATA disks`, `ignores a second USB drive`, `refuses when booted from DVD`, `refuses unknown extra partitions`, `does not reformat existing persistence or OYUNLAR`, `creates only the missing partition after an interrupted run`.
+- [ ] **Step 1:** Testleri yaz: `selects only the live medium disk`, `ignores internal NVMe and SATA disks`, `ignores a second USB drive`, `refuses when booted from DVD`, `refuses unknown extra partitions`, `does not reformat existing OYUNOS-B, persistence or OYUNLAR`, `creates only the missing partition after an interrupted run`.
 - [ ] **Step 2:** `bats tests/disk.bats` çalıştır. Beklenen: FAIL.
-- [ ] **Step 3:** `oyun-disk` yaz. `persistence.conf` içeriği: `/home union`, `/etc/NetworkManager/system-connections union`, `/var/lib/bluetooth union`. ISO'nun bölüm tablosu ek bölüme izin vermezse dur ve tasarıma dön, tabloyu zorla yazma.
+- [ ] **Step 3:** `oyun-disk` yaz. `persistence.conf` içeriği: `/home union`, `/etc/NetworkManager/system-connections union`, `/var/lib/bluetooth union`, `/var/lib/oyun-ssh union`.
 - [ ] **Step 4:** Testleri çalıştır. Beklenen: PASS.
 - [ ] **Step 5:** `test-vm.ps1 -ExtraDisk -Fresh` ile ikinci diskin SHA256'sını önce ve sonra karşılaştır. Beklenen: aynı.
 - [ ] **Step 6:** `/home/oyuncu/deneme` dosyası oluştur, yeniden başlat. Beklenen: dosya duruyor.
-- [ ] **Step 7:** Commit: `feat: create save and game partitions on first boot`
+- [ ] **Step 7:** A bölümünün içeriğini B'ye kopyala, `yuva=B` yap, yeniden başlat. Beklenen: `/run/live/medium` kaynağı `OYUNOS-B`, ES-DE açık, `/home/oyuncu/deneme` duruyor. `yuva=A` ile geri dön ve aynı denetimi yap.
+- [ ] **Step 8:** Commit: `feat: create second slot, save and game partitions on first boot`
+
+### Task 4B: Ev ağından SSH
+
+**Files:** Create `ROOT/etc/ssh/sshd_config.d/10-oyun.conf`, `ROOT/etc/nftables.conf`, `ROOT/etc/systemd/system/oyun-ssh-key.service`; Modify `build/build-iso.sh`, `konsol.list.chroot`; Test `tests/ssh.bats`
+
+**Interfaces:**
+- Consumes: Görev 4'teki kalıcı `/var/lib/oyun-ssh`.
+- Produces: `cache/konsol.key` (derleme bilgisayarında üretilir) ve imajda `/etc/ssh/oyun_authorized_keys`. `OYUNOS_TEST` anahtarı kaldırılır, testler gerçek sürüm imajında bu anahtarla çalışır.
+
+- [ ] **Step 1:** Testleri yaz. `sshd -T` çıktısı: `passwordauthentication no`, `kbdinteractiveauthentication no`, `permitrootlogin no`, `allowusers oyuncu`, `authorizedkeysfile /etc/ssh/oyun_authorized_keys`, `hostkey /var/lib/oyun-ssh/ssh_host_ed25519_key`. `nft -c -f` hatasız; 22 numaralı kapı yalnızca doğrudan bağlı alt ağdaki özel IPv4 adreslerine açık. Depoda ve imajda özel anahtar yok.
+- [ ] **Step 2:** Beklenen FAIL'i gör, dosyaları yaz, PASS'i gör.
+- [ ] **Step 3:** Test makinesinde doğrula: konsol anahtarıyla giriş olur; parola, başka anahtar ve root reddedilir; ağ ad alanı ile verilen genel bir kaynak adresinden bağlantı kurulamaz; konsolun kimlik anahtarı yeniden başlatınca değişmez.
+- [ ] **Step 4:** Commit: `feat: key-only SSH from the local network`
 
 ### Task 5: Televizyon, ses ve kapak
 
@@ -142,14 +173,14 @@ Hedef disk yalnızca `/run/live/medium` kaynağının üst diskidir. Aşağıdak
 
 **Files:** Create `tests/smoke.sh`, `docs/lenovo-test.md`, `README.md`
 
-- [ ] **Step 1:** `smoke.sh` test makinesinde şunları denetler: ES-DE çalışıyor; başarısız systemd servisi yok; iki bölüm bağlı; menüde kullanılan RAM 1,5 GB'ın altında; masaüstü ortamı ve tarayıcı paketi yok.
-- [ ] **Step 2:** `OYUNOS_TEST` olmadan son ISO'yu derle. SSH sunucusu olmadığını doğrula. Üç soğuk açılış yap, hepsinde menü gelsin.
-- [ ] **Step 3:** `lenovo-test.md`: USB'den açma, HDMI görüntü ve ses, HDMI'yi takıp çıkarma, Wi-Fi, Bluetooth, iki gamepad, kapak, 30 dakika oyunda sıcaklık ve hız, ani kapatma sonrası kayıtlar.
-- [ ] **Step 4:** `README.md`: derleme, oyun kopyalama, yeni sürümden önce yedek alma.
+- [ ] **Step 1:** `smoke.sh` test makinesinde şunları denetler: ES-DE çalışıyor; başarısız systemd servisi yok; beş bölüm var, kayıt ve oyun bölümleri bağlı; SSH'e parolayla girilemiyor; menüde kullanılan RAM 1,5 GB'ın altında; masaüstü ortamı ve tarayıcı paketi yok.
+- [ ] **Step 2:** Son imajı derle. `tests/ssh.bats` denetimlerini bu imajda yinele. Üç soğuk açılış yap, hepsinde menü gelsin.
+- [ ] **Step 3:** `lenovo-test.md`: USB'den açma, HDMI görüntü ve ses, HDMI'yi takıp çıkarma, Wi-Fi, Wi-Fi üzerinden SSH, Bluetooth, iki gamepad, kapak, 30 dakika oyunda sıcaklık ve hız, ani kapatma sonrası kayıtlar.
+- [ ] **Step 4:** `README.md`: derleme, oyun kopyalama, SSH ile bağlanma, tam imajı yeniden yazmadan önce yedek alma.
 - [ ] **Step 5:** Commit: `test: end-to-end checks and hardware checklist`
 
 ### Task 8: USB'ye yazma ve Lenovo denemesi
 
 - [ ] **Step 1:** Dur. Kullanıcıdan KIOXIA USB'nin silinmesi için onay iste.
-- [ ] **Step 2:** Diski numarasıyla değil yerel `cache/usb.txt` dosyasındaki seri numarası, boyutu (`30991859712`) ve USB türüyle seç. Yaz, geri oku, SHA256'yı ISO ile karşılaştır.
+- [ ] **Step 2:** Diski numarasıyla değil yerel `cache/usb.txt` dosyasındaki seri numarası, boyutu (`30991859712`) ve USB türüyle seç. Yaz, geri oku, SHA256'yı `oyun-os.img` ile karşılaştır.
 - [ ] **Step 3:** Kullanıcı `docs/lenovo-test.md` listesini Lenovo'da uygular. Sonuçları dosyaya işle, sorunları düzelt.
