@@ -1,0 +1,14 @@
+[Unit]
+Description=Prepare and mount the save and game partitions
+After=live-config.service
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/oyun-disk apply
+ExecStart=/usr/local/sbin/oyun-disk mount
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

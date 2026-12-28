@@ -1,0 +1,148 @@
+#!/bin/bash
+# Creates the second system, save and game partitions on the USB stick the
+# console started from, and mounts the games. Never touches any other disk.
+#
+#   oyun-disk plan    print what would change, change nothing
+#   oyun-disk apply   carry out the plan, then restart
+#   oyun-disk mount   mount the game partition at /media/oyunlar
+set -euo pipefail
+
+export PATH="$PATH:/usr/sbin:/sbin"
+mib=$((1024 * 1024))
+games=/media/oyunlar
+
+# Label, partition number and smallest size in MiB. The last one takes the rest.
+wanted=("OYUNOS-B 3 2560" "persistence 4 6144" "OYUNLAR 5 3584")
+
+skip() {
+    echo "oyun-disk: $*; nothing changed" >&2
+    exit 0
+}
+
+# Prints the live medium's disk as JSON, or nothing.
+live_disk() {
+    local source
+    source=$(findmnt -no SOURCE /run/live/medium || true)
+    [ -n "$source" ] || return 0
+    lsblk --json --bytes --paths --output NAME,TYPE,SIZE,START,PARTN,PARTLABEL |
+        jq -c --arg source "$source" \
+            '[.blockdevices[] | select(.name == $source or any(.children[]?; .name == $source))][0] // empty'
+}
+
+# Prints the number of the partition with this name on the given disk.
+number_of() {
+    jq -r --arg label "$2" '[.children[]? | select(.partlabel == $label) | .partn][0] // empty' <<< "$1"
+}
+
+plan() {
+    local disk unknown entry label number size steps=() needed=0 free
+    disk=$(live_disk)
+    [ -n "$disk" ] || skip "the live medium was not found"
+    [ "$(jq -r .type <<< "$disk")" = disk ] || skip "the live medium is not a writable disk"
+    if [ -z "$(number_of "$disk" OYUNOS-EFI)" ] || [ -z "$(number_of "$disk" OYUNOS-A)" ]; then
+        skip "the live medium has no Oyun OS system partitions"
+    fi
+    unknown=$(jq -r '.children[].partlabel // "(unnamed)"' <<< "$disk" |
+        grep -vxE 'OYUNOS-EFI|OYUNOS-A|(yeni-)?(OYUNOS-B|persistence|OYUNLAR)' || true)
+    [ -z "$unknown" ] || skip "unknown partition: $unknown"
+
+    for entry in "${wanted[@]}"; do
+        read -r label number size <<< "$entry"
+        if [ -n "$(number_of "$disk" "$label")" ]; then
+            continue
+        elif [ -n "$(number_of "$disk" "yeni-$label")" ]; then
+            steps+=("format $(number_of "$disk" "yeni-$label") $label")
+        elif jq -e --argjson n "$number" 'any(.children[]; .partn == $n)' <<< "$disk" > /dev/null; then
+            skip "partition number $number is already in use"
+        else
+            steps+=("create $number $label")
+            needed=$((needed + size))
+        fi
+    done
+    ((${#steps[@]} > 0)) || return 0
+
+    free=$(jq --argjson mib "$mib" \
+        '(.size - ([.children[] | .start * 512 + .size] | max)) / $mib | floor' <<< "$disk")
+    ((needed <= free)) || skip "only $free MiB free, $needed MiB needed"
+
+    echo "disk $(jq -r .name <<< "$disk")"
+    printf '%s\n' "${steps[@]}"
+}
+
+partition_path() {
+    case $1 in
+        *[0-9]) echo "${1}p$2" ;;
+        *) echo "$1$2" ;;
+    esac
+}
+
+format() {
+    local device=$1 label=$2 dir
+    case $label in
+        OYUNLAR) mkfs.exfat -L "$label" "$device" ;;
+        *) mkfs.ext4 -q -F -m 0 -L "$label" "$device" ;;
+    esac
+    if [ "$label" = persistence ]; then
+        dir=$(mktemp -d)
+        mount "$device" "$dir"
+        cp /usr/local/share/oyun-os/persistence.conf "$dir/persistence.conf"
+        umount "$dir"
+        rmdir "$dir"
+    fi
+}
+
+apply() {
+    local steps disk action number label size type device
+    steps=$(plan)
+    [ -n "$steps" ] || return 0
+    disk=$(sed -n 's/^disk //p' <<< "$steps")
+
+    # The table was written for the image size, so its backup copy is mid-disk.
+    sgdisk --move-second-header "$disk"
+    while read -r action number label; do
+        [ "$action" != disk ] || continue
+        device=$(partition_path "$disk" "$number")
+        if [ "$action" = create ]; then
+            type=8300
+            size=0
+            case $label in
+                OYUNOS-B) size=+2560M ;;
+                persistence) size=+6144M ;;
+                OYUNLAR) type=0700 ;;
+            esac
+            sgdisk --new="$number:0:$size" --typecode="$number:$type" \
+                --change-name="$number:yeni-$label" "$disk"
+            partx --add --nr "$number" "$disk" || true
+            udevadm settle
+        fi
+        [ -b "$device" ] || { echo "oyun-disk: $device did not appear" >&2; exit 1; }
+        format "$device" "$label"
+        sync
+        # Only a finished partition gets its final name.
+        sgdisk --change-name="$number:$label" "$disk"
+    done <<< "$steps"
+    sync
+    systemctl --no-block reboot
+}
+
+mount_games() {
+    local disk number device
+    disk=$(live_disk)
+    [ -n "$disk" ] || skip "the live medium was not found"
+    number=$(number_of "$disk" OYUNLAR)
+    [ -n "$number" ] || skip "there is no game partition"
+    ! mountpoint -q "$games" || return 0
+    device=$(partition_path "$(jq -r .name <<< "$disk")" "$number")
+    mkdir -p "$games"
+    # Repairs what an unplugged stick or a power cut leaves behind.
+    fsck.exfat -p "$device" || true
+    mount -t exfat -o uid=1000,gid=1000,umask=022,noatime "$device" "$games"
+    mkdir -p "$games/ROMs"
+}
+
+case ${1:-} in
+    plan) plan ;;
+    apply) apply ;;
+    mount) mount_games ;;
+    *) echo "usage: oyun-disk plan|apply|mount" >&2; exit 2 ;;
+esac

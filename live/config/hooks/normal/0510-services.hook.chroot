@@ -1,0 +1,4 @@
+#!/bin/sh
+# Enables the console's own services.
+set -e
+systemctl enable oyun-disk.service
