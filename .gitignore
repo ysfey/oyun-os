@@ -1,0 +1,5 @@
+out/
+cache/
+*.iso
+*.vdi
+*.key
