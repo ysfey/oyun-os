@@ -15,8 +15,15 @@ setup() {
 
     # The real tools run; only the live medium and the restart are pretended.
     printf '#!/bin/bash\necho "%s"\n' "${loop}p2" > "$bin/findmnt"
-    printf '#!/bin/bash\n%s "$@" | sed "s/\\"type\\":\\s*\\"loop\\"/\\"type\\":\\"disk\\"/"\n' \
-        "$(command -v lsblk)" > "$bin/lsblk"
+    # Containers have no udev, so lsblk would not know the partition names there.
+    cat > "$bin/lsblk" <<LSBLK
+#!/bin/bash
+sfdisk --json $loop | jq --argjson size "\$(blockdev --getsize64 $loop)" '{blockdevices: [{
+    name: .partitiontable.device, type: "disk", size: \$size,
+    children: [.partitiontable.partitions[] | {name: .node, type: "part", start,
+        partn: (.node | capture("p(?<n>[0-9]+)\$").n | tonumber),
+        partlabel: .name, size: (.size * 512)}]}]}'
+LSBLK
     printf '#!/bin/bash\necho "$*" >> "%s/systemctl"\n' "$tmp" > "$bin/systemctl"
     # Inside a container nobody creates the device files of new partitions.
     cat > "$bin/udevadm" <<'UDEV'
@@ -24,8 +31,9 @@ setup() {
 for part in /sys/class/block/loop*p*; do
     [ -e "$part" ] || continue
     device=/dev/${part##*/}
-    [ -b "$device" ] || mknod "$device" b "$(cut -d: -f1 "$part/dev")" "$(cut -d: -f2 "$part/dev")"
+    [ -b "$device" ] || mknod "$device" b "$(cut -d: -f1 "$part/dev")" "$(cut -d: -f2 "$part/dev")" 2> /dev/null
 done
+true
 UDEV
     chmod +x "$bin"/*
     export PATH="$bin:$PATH"
