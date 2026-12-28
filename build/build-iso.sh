@@ -1,6 +1,6 @@
 #!/bin/bash
 # shellcheck disable=SC2016 # remote commands must expand on the builder
-# Builds out/oyun-os.iso inside the builder VM. Run from Git Bash on Windows.
+# Builds out/oyun-os.img inside the builder VM. Run from Git Bash on Windows.
 # OYUNOS_TEST=1 adds key-only SSH access for automated tests. Never ship that image.
 set -euo pipefail
 
@@ -10,11 +10,18 @@ remote=(ssh.exe -F cache/ssh_config -o BatchMode=yes -o ServerAliveInterval=15 -
 test_image=${OYUNOS_TEST:-0}
 mkdir -p out
 
+esde=cache/ES-DE_x64.AppImage
+[ -f "$esde" ] || curl -fL --retry 5 -o "$esde" https://packages.es-de.org/release/3.5.0/ES-DE_x64.AppImage
+(cd cache && sha256sum --check ../build/checksums.sha256)
+
 echo "Copying sources (test image: $test_image)"
-tar -cf - live build/make-image.sh tests | "${remote[@]}" 'set -e
+tar -cf - live build/make-image.sh build/grub.cfg tests | "${remote[@]}" 'set -e
     mkdir -p oyun-os/live
     sudo rm -rf oyun-os/live/config oyun-os/live/auto
     tar -xf - -C oyun-os'
+
+"${remote[@]}" 'mkdir -p oyun-os/live/config/includes.chroot/opt
+    cat > oyun-os/live/config/includes.chroot/opt/ES-DE_x64.AppImage' < "$esde"
 
 if [ "$test_image" = 1 ]; then
     "${remote[@]}" 'set -e
@@ -43,18 +50,20 @@ echo "Building"
         exit 1
     fi
     sudo rm -f live-image-amd64.hybrid.iso
-    if ! sudo bash ../build/make-image.sh binary oyun-os.iso > image.log 2>&1; then
+    if ! sudo bash ../build/make-image.sh binary oyun-os.img > image.log 2>&1; then
         tail -20 image.log
         exit 1
     fi
-    sudo ISO="$PWD/oyun-os.iso" bats ../tests/image.bats
-    sha256sum oyun-os.iso | cut -d" " -f1 > iso.sha256'
+    sudo IMG="$PWD/oyun-os.img" bats ../tests/image.bats
+    sha256sum oyun-os.img | cut -d" " -f1 > img.sha256'
 
-echo "Copying ISO back"
-"${remote[@]}" 'cat oyun-os/live/oyun-os.iso' > out/oyun-os.iso.part
-expected=$("${remote[@]}" 'cat oyun-os/live/iso.sha256' | tr -d '\r\n')
-actual=$(sha256sum out/oyun-os.iso.part | cut -d' ' -f1)
-[ "$expected" = "$actual" ] || { echo "ISO copy is corrupt" >&2; exit 1; }
-mv out/oyun-os.iso.part out/oyun-os.iso
-echo "$actual *oyun-os.iso" > out/oyun-os.iso.sha256
-ls -l out/oyun-os.iso
+echo "Copying image back"
+mkdir -p cache/incoming
+# The image is mostly empty, so send it as a sparse archive.
+"${remote[@]}" 'tar -C oyun-os/live -cSf - oyun-os.img' | tar -xf - -C cache/incoming
+expected=$("${remote[@]}" 'cat oyun-os/live/img.sha256' | tr -d '\r\n')
+actual=$(sha256sum cache/incoming/oyun-os.img | cut -d' ' -f1)
+[ "$expected" = "$actual" ] || { echo "Image copy is corrupt" >&2; exit 1; }
+mv cache/incoming/oyun-os.img out/oyun-os.img
+echo "$actual *oyun-os.img" > out/oyun-os.img.sha256
+ls -l out/oyun-os.img

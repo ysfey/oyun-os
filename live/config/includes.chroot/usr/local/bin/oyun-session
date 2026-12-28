@@ -1,0 +1,43 @@
+#!/bin/bash
+# X session of the console: runs ES-DE and restarts it if it crashes.
+set -euo pipefail
+
+# ES-DE runs "shutdown", which Debian keeps out of a normal user's PATH.
+export PATH="$PATH:/usr/sbin:/sbin"
+
+esde=${ESDE_BIN:-/opt/es-de/AppRun}
+max_crashes=${MAX_RESTARTS:-5}
+delay=${RESTART_DELAY:-2}
+window=60
+log="$HOME/.local/state/oyun-session.log"
+mkdir -p "$(dirname "$log")"
+: > "$log"
+
+if [ -n "${DISPLAY:-}" ]; then
+    openbox >> "$log" 2>&1 &
+    xset s off -dpms s noblank || true
+fi
+
+crashes=()
+while true; do
+    "$esde" >> "$log" 2>&1 && exit 0
+    now=$SECONDS
+    crashes+=("$now")
+    recent=()
+    for time in "${crashes[@]}"; do
+        if ((now - time < window)); then recent+=("$time"); fi
+    done
+    crashes=("${recent[@]}")
+    if ((${#crashes[@]} >= max_crashes)); then break; fi
+    sleep "$delay"
+done
+
+message="Menü açılamadı. Ayrıntılar: $log"
+echo "$message"
+if [ -n "${DISPLAY:-}" ]; then
+    # Stays on screen until Enter is pressed. Then the session starts again.
+    # shellcheck disable=SC2016 # expanded by the inner shell
+    xterm -fullscreen -fa 'DejaVu Sans Mono' -fs 24 -e \
+        bash -c 'echo "$1"; echo; tail -n 15 "$2"; read -r' _ "$message" "$log"
+fi
+exit 1

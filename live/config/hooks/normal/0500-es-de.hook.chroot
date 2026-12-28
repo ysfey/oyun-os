@@ -1,0 +1,19 @@
+#!/bin/sh
+# Unpacks the ES-DE AppImage so it runs without FUSE, and enables the boot logo.
+set -e
+
+cd /opt
+chmod +x ES-DE_x64.AppImage
+./ES-DE_x64.AppImage --appimage-extract > /dev/null
+rm ES-DE_x64.AppImage
+mv squashfs-root es-de
+chmod -R a+rX es-de
+test -x es-de/AppRun
+# ES-DE bundles most libraries but expects a few from the system. AppRun is a
+# link, and ldd only finds the bundled ones through the real path.
+if ldd "$(readlink -f es-de/AppRun)" | grep "not found"; then
+    echo "ES-DE needs libraries that are not installed" >&2
+    exit 1
+fi
+
+plymouth-set-default-theme oyun-os

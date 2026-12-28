@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Oyun OS
+Description=Temporary text logo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/oyun-os
+ScriptFile=/usr/share/plymouth/themes/oyun-os/oyun-os.script

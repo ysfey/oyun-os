@@ -1,7 +1,8 @@
-# Boots out\oyun-os.iso the way a USB stick would: as a writable 28.9 GB disk, UEFI.
+# Boots a disk image (default out\oyun-os.img) the way a USB stick would: as a writable 28.9 GB disk, UEFI.
 param(
-    [switch]$Fresh,      # rebuild the virtual USB disk from the ISO
-    [switch]$ExtraDisk   # attach a second disk that must never be modified
+    [switch]$Fresh,      # rebuild the virtual USB disk from the image
+    [switch]$ExtraDisk,  # attach a second disk that must never be modified
+    [string]$Image       # image to boot, relative to the project folder
 )
 $ErrorActionPreference = 'Stop'
 
@@ -9,7 +10,8 @@ $vbox    = 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe'
 $name    = 'OyunOS-Test'
 $marker  = 'oyun-os test vm'
 $root    = Split-Path $PSScriptRoot -Parent
-$iso     = Join-Path $root 'out\oyun-os.iso'
+if (-not $Image) { $Image = 'out\oyun-os.img' }
+$source  = Join-Path $root $Image
 $usbSize = 30991859712
 $folder  = Join-Path (((& $vbox list systemproperties) -match '^Default machine folder:' -replace '^Default machine folder:\s*', '')[0]) $name
 $usb     = Join-Path $folder 'usb.vdi'
@@ -41,7 +43,7 @@ if ($Fresh) {
         Invoke-VBox storageattach $name --storagectl SATA --port 0 --device 0 --type hdd --medium none
         Invoke-VBox closemedium disk $usb --delete
     }
-    Invoke-VBox convertfromraw $iso $usb --format VDI
+    Invoke-VBox convertfromraw $source $usb --format VDI
     Invoke-VBox modifymedium disk $usb --resizebyte $usbSize
     Invoke-VBox storageattach $name --storagectl SATA --port 0 --device 0 --type hdd --medium $usb
 }

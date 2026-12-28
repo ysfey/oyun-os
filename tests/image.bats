@@ -1,44 +1,75 @@
 #!/usr/bin/env bats
-# Checks that the image works when written to a USB stick. Needs root.
-# Usage: sudo ISO=/path/to/image.iso bats tests/image.bats
+# Checks that the disk image works when written to a USB stick. Needs root.
+# Usage: sudo IMG=/path/to/oyun-os.img bats tests/image.bats
 
 setup() {
     export PATH="$PATH:/usr/sbin:/sbin"
-    : "${ISO:?set ISO to the image path}"
-}
-
-@test "image has a valid GPT with a system and an EFI partition" {
-    run sgdisk --verify "$ISO"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"No problems found"* ]]
-    run sfdisk --json "$ISO"
-    [ "$status" -eq 0 ]
-    [ "$(jq '.partitiontable.partitions | length' <<< "$output")" -eq 2 ]
-    [ "$(jq -r '.partitiontable.partitions[1].type' <<< "$output")" = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B" ]
-}
-
-@test "EFI partition contains the default UEFI boot file" {
-    start=$(sfdisk --json "$ISO" | jq '.partitiontable.partitions[1].start')
+    : "${IMG:?set IMG to the image path}"
     mnt=$(mktemp -d)
-    mount -o "ro,loop,offset=$((start * 512))" -t vfat "$ISO" "$mnt"
-    found=$(find "$mnt" -ipath '*/efi/boot/bootx64.efi' | wc -l)
-    umount "$mnt"
-    rmdir "$mnt"
-    [ "$found" -eq 1 ]
 }
 
-@test "adding save and game partitions leaves the system partitions unchanged" {
+teardown() {
+    if mountpoint -q "$mnt"; then umount "$mnt"; fi
+    rmdir "$mnt"
+}
+
+partitions() { sfdisk --json "$1" | jq "$2"; }
+
+mount_partition() {
+    local start size
+    start=$(partitions "$IMG" ".partitiontable.partitions[$1].start")
+    size=$(partitions "$IMG" ".partitiontable.partitions[$1].size")
+    mount -o "ro,loop,offset=$((start * 512)),sizelimit=$((size * 512))" "$IMG" "$mnt"
+}
+
+@test "image has a valid GPT with OYUNOS-EFI and OYUNOS-A" {
+    run sgdisk --verify "$IMG"
+    [[ "$output" == *"No problems found"* ]]
+    [ "$(sfdisk --json "$IMG" | jq -c '[.partitiontable.partitions[].name]')" = '["OYUNOS-EFI","OYUNOS-A"]' ]
+    [ "$(sfdisk --json "$IMG" | jq -r '.partitiontable.partitions[0].type')" = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B" ]
+    [ "$(partitions "$IMG" '.partitiontable.partitions[0].size')" -eq $((256 * 2048)) ]
+    [ "$(partitions "$IMG" '.partitiontable.partitions[1].size')" -eq $((2560 * 2048)) ]
+}
+
+@test "EFI partition contains the default UEFI boot file and the slot choice" {
+    mount_partition 0
+    [ "$(find "$mnt" -ipath '*/efi/boot/bootx64.efi' | wc -l)" -eq 1 ]
+    [ "$(find "$mnt" -ipath '*/efi/boot/grubx64.efi' | wc -l)" -eq 1 ]
+    grub-script-check "$mnt/boot/grub/grub.cfg"
+    [ "$(grub-editenv "$mnt/boot/grub/grubenv" list)" = "yuva=A" ]
+}
+
+@test "slot A contains kernel, initrd, squashfs and its boot entry" {
+    mount_partition 1
+    [ -s "$mnt/live/vmlinuz" ]
+    [ -s "$mnt/live/initrd.img" ]
+    [ -s "$mnt/live/filesystem.squashfs" ]
+    grub-script-check "$mnt/live/slot.cfg"
+    grep -q 'boot=live .*persistence .*username=oyuncu' "$mnt/live/slot.cfg"
+}
+
+@test "shutting down never waits for a key press" {
+    mount_partition 1
+    grep -qw noeject "$mnt/live/slot.cfg"
+}
+
+@test "system fills at most 80 percent of slot A" {
+    mount_partition 1
+    [ "$(df --output=pcent "$mnt" | tail -1 | tr -dc 0-9)" -le 80 ]
+}
+
+@test "adding slot B, save and game partitions leaves EFI and slot A unchanged" {
     disk=$(mktemp -p "${TMPDIR:-/var/tmp}")
-    cp --sparse=always "$ISO" "$disk"
+    cp --sparse=always "$IMG" "$disk"
     truncate -s 30991859712 "$disk"
-    end=$(sfdisk --json "$ISO" | jq '.partitiontable.partitions | map(.start + .size) | max')
-    before=$(head -c $((end * 512)) "$disk" | tail -c +32769 | sha256sum)
-    sgdisk --move-second-header --new=3:0:+6G --new=4:0:0 "$disk" > /dev/null
-    after=$(head -c $((end * 512)) "$disk" | tail -c +32769 | sha256sum)
+    end=$(partitions "$IMG" '.partitiontable.partitions | map(.start + .size) | max')
+    before=$(head -c $((end * 512)) "$disk" | tail -c +1048577 | sha256sum)
+    sgdisk --move-second-header --new=3:0:+2560M --new=4:0:+6G --new=5:0:0 "$disk" > /dev/null
+    after=$(head -c $((end * 512)) "$disk" | tail -c +1048577 | sha256sum)
     run sgdisk --verify "$disk"
-    count=$(sfdisk --json "$disk" | jq '.partitiontable.partitions | length')
+    count=$(partitions "$disk" '.partitiontable.partitions | length')
     rm -f "$disk"
     [[ "$output" == *"No problems found"* ]]
-    [ "$count" -eq 4 ]
+    [ "$count" -eq 5 ]
     [ "$before" = "$after" ]
 }
