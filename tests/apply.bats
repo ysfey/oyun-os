@@ -69,12 +69,15 @@ label() { blkid -p -s LABEL -o value "${loop}p$1"; }
     udevadm settle
     mkfs.ext4 -q -F -L persistence "${loop}p4"
     sgdisk --delete=4 --delete=3 "$loop" > /dev/null
-    partx --update "$loop"
+    # Without udev the kernel keeps deleted partitions until it is told.
+    partx --delete --nr 3:4 "$loop" 2> /dev/null || true
+    [ ! -e "/sys/class/block/${loop##*/}p4" ]
     # Stop exactly when the save partition would be formatted.
     printf '#!/bin/bash\ncase "$*" in *p4) exit 1 ;; esac\nexec %s "$@"\n' \
         "$(command -v mkfs.ext4)" > "$bin/mkfs.ext4"
     chmod +x "$bin/mkfs.ext4"
     run bash "$root/usr/local/sbin/oyun-disk" apply
+    echo "$output"
     [ "$status" -ne 0 ]
     [ "$(names)" = "OYUNOS-EFI OYUNOS-A OYUNOS-B yeni-persistence" ]
     [ -z "$(label 4)" ]
