@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+lb config noauto \
+    --distribution trixie \
+    --architectures amd64 \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --binary-images iso-hybrid \
+    --bootloaders grub-efi \
+    --debian-installer none \
+    --memtest none \
+    --apt-recommends false \
+    --firmware-chroot false \
+    --firmware-binary false \
+    --chroot-squashfs-compression-type zstd \
+    --iso-volume OYUNOS \
+    --bootappend-live "boot=live components persistence quiet splash username=oyuncu hostname=oyunos" \
+    "$@"
