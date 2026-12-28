@@ -1,0 +1,40 @@
+name: imaj
+
+# Builds the disk image and keeps only the newest one, as a prerelease.
+on:
+  workflow_dispatch:
+  push:
+    branches: [asama-1]
+    paths: [".github/workflows/imaj.yml", "build/**", "live/**", "tests/**"]
+
+concurrency:
+  group: imaj
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the image
+        env:
+          TEST_SSH_PUBKEY: ${{ vars.TEST_SSH_PUBKEY }}
+        run: |
+          mkdir -p out
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -e TEST_SSH_PUBKEY \
+            debian:trixie bash /src/build/build-live.sh /src/out
+      - name: Publish the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete deneme --yes --cleanup-tag || true
+          gh release create deneme --prerelease --target "$GITHUB_SHA" --title "Deneme imajı" \
+            --notes "Otomatik derleme. Test içindir." \
+            out/oyun-os.img.zst out/oyun-os.img.sha256
+      - name: Show the end of the build log
+        if: failure()
+        run: tail -n 100 out/build.log || true
