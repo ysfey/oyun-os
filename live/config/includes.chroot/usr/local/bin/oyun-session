@@ -13,9 +13,15 @@ log="$HOME/.local/state/oyun-session.log"
 mkdir -p "$(dirname "$log")"
 : > "$log"
 
+mkdir -p "$HOME/kayitlar"
+# Without the game partition the menu still opens, for its settings.
+oyun-klasor >> "$log" 2>&1 || true
+
 if [ -n "${DISPLAY:-}" ]; then
     openbox >> "$log" 2>&1 &
     xset s off -dpms s noblank || true
+    oyun-display picture >> "$log" 2>&1 || true
+    oyun-display audio >> "$log" 2>&1 &
 fi
 
 crashes=()

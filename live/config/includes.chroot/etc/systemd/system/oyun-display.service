@@ -1,0 +1,10 @@
+[Unit]
+Description=Send picture and sound to the TV
+
+[Service]
+Type=oneshot
+User=oyuncu
+Environment=DISPLAY=:0 XAUTHORITY=/home/oyuncu/.Xauthority XDG_RUNTIME_DIR=/run/user/1000
+# The console may still be starting; it then chooses the screen itself.
+ExecCondition=/usr/bin/xset q
+ExecStart=/usr/local/bin/oyun-display apply

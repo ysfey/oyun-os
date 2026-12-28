@@ -137,7 +137,6 @@ mount_games() {
     # Repairs what an unplugged stick or a power cut leaves behind.
     fsck.exfat -p "$device" || true
     mount -t exfat -o uid=1000,gid=1000,umask=022,noatime "$device" "$games"
-    mkdir -p "$games/ROMs"
 }
 
 case ${1:-} in

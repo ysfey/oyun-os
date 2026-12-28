@@ -95,3 +95,16 @@ mount_partition() {
     rmdir "$root"
     [ -z "$found" ] || { echo "found: $found"; false; }
 }
+
+@test "every emulator core and the controller layouts are in the image" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(grep -oE '/usr/lib/[^ ]+_libretro\.so' "$root/etc/skel/ES-DE/custom_systems/es_systems.xml" |
+        while read -r core; do [ -s "$root$core" ] || echo "$core"; done)
+    layouts=$(find "$root/usr/share/libretro/autoconfig/udev" -name '*.cfg' | wc -l)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+    [ "$layouts" -gt 100 ]
+}

@@ -1,0 +1,2 @@
+# A TV was connected or disconnected.
+ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", RUN+="/usr/bin/systemctl --no-block restart oyun-display.service"

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Creates the folders for games on the game partition.
+set -euo pipefail
+
+games=${1:-/media/oyunlar}
+mkdir -p "$games/BIOS" "$games/ROMs"/{gba,megadrive,nes,psx,snes}

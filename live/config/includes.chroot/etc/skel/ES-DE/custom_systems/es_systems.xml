@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!-- Only the consoles this system has an emulator for. -->
+<!-- ES-DE wants this tag outside the list. -->
+<loadExclusive/>
+<systemList>
+    <system>
+        <name>gba</name>
+        <fullname>Nintendo Game Boy Advance</fullname>
+        <path>%ROMPATH%/gba</path>
+        <extension>.gba .GBA .gb .GB .gbc .GBC .zip .ZIP .7z .7Z</extension>
+        <command>%EMULATOR_RETROARCH% -L /usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so %ROM%</command>
+        <platform>gba</platform>
+        <theme>gba</theme>
+    </system>
+    <system>
+        <name>megadrive</name>
+        <fullname>Sega Mega Drive</fullname>
+        <path>%ROMPATH%/megadrive</path>
+        <extension>.md .MD .gen .GEN .smd .SMD .bin .BIN .68k .68K .sms .SMS .gg .GG .chd .CHD .cue .CUE .zip .ZIP .7z .7Z</extension>
+        <command>%EMULATOR_RETROARCH% -L /usr/lib/x86_64-linux-gnu/libretro/genesis_plus_gx_libretro.so %ROM%</command>
+        <platform>megadrive</platform>
+        <theme>megadrive</theme>
+    </system>
+    <system>
+        <name>nes</name>
+        <fullname>Nintendo Entertainment System</fullname>
+        <path>%ROMPATH%/nes</path>
+        <extension>.nes .NES .fds .FDS .unf .UNF .unif .UNIF .zip .ZIP .7z .7Z</extension>
+        <command>%EMULATOR_RETROARCH% -L /usr/lib/x86_64-linux-gnu/libretro/nestopia_libretro.so %ROM%</command>
+        <platform>nes</platform>
+        <theme>nes</theme>
+    </system>
+    <system>
+        <name>psx</name>
+        <fullname>Sony PlayStation</fullname>
+        <path>%ROMPATH%/psx</path>
+        <extension>.cue .CUE .chd .CHD .m3u .M3U .pbp .PBP .iso .ISO</extension>
+        <command>%EMULATOR_RETROARCH% -L /usr/lib/x86_64-linux-gnu/libretro/pcsx_rearmed_libretro.so %ROM%</command>
+        <platform>psx</platform>
+        <theme>psx</theme>
+    </system>
+    <system>
+        <name>snes</name>
+        <fullname>Nintendo SNES (Super Nintendo)</fullname>
+        <path>%ROMPATH%/snes</path>
+        <extension>.sfc .SFC .smc .SMC .fig .FIG .swc .SWC .zip .ZIP .7z .7Z</extension>
+        <command>%EMULATOR_RETROARCH% -L /usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so %ROM%</command>
+        <platform>snes</platform>
+        <theme>snes</theme>
+    </system>
+    <system>
+        <name>ayarlar</name>
+        <fullname>Ayarlar</fullname>
+        <path>/usr/local/share/oyun-os/ayarlar</path>
+        <extension>.ayar</extension>
+        <command>/usr/local/bin/oyun-ayar %ROM%</command>
+        <platform>ignore</platform>
+        <theme>tools</theme>
+    </system>
+</systemList>

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Opens a settings tool from the menu. These tools need a keyboard.
+#
+#   oyun-ayar [--check] ENTRY.ayar
+set -euo pipefail
+
+pause() { read -rp "$1 Enter ile geri don. " || true; }
+
+bluetooth() {
+    # bluetoothctl waits forever when there is no adapter.
+    if ! compgen -G '/sys/class/bluetooth/hci*' > /dev/null; then
+        echo "Bluetooth bulunamadi."
+        pause "USB gamepad kullanabilirsin."
+        return
+    fi
+    echo "Gamepad'i eslestirme moduna al. 20 saniye araniyor..."
+    timeout 10 bluetoothctl power on > /dev/null || true
+    bluetoothctl --timeout 20 scan on > /dev/null || true
+    mapfile -t found < <(timeout 10 bluetoothctl devices)
+    if ((${#found[@]} == 0)); then
+        pause "Cihaz bulunamadi."
+        return
+    fi
+    local i choice address
+    for i in "${!found[@]}"; do echo "$((i + 1))) ${found[i]#Device }"; done
+    read -rp "Numara: " choice
+    [[ "$choice" =~ ^[0-9]+$ ]] && ((choice >= 1 && choice <= ${#found[@]})) || return 0
+    read -r _ address _ <<< "${found[choice - 1]}"
+    timeout 10 bluetoothctl trust "$address" || true
+    bluetoothctl --timeout 20 pair "$address" || true
+    timeout 20 bluetoothctl connect "$address" || true
+    pause ""
+}
+
+terminal() { exec xterm -fullscreen -fa 'DejaVu Sans Mono' -fs 18 -e "$@"; }
+
+check=
+if [ "${1:-}" = --check ]; then check=1; shift; fi
+# Called again inside the terminal.
+if [ "${1:-}" = bluetooth ]; then bluetooth; exit; fi
+
+tool=$(cat "${1:?usage: oyun-ayar [--check] ENTRY.ayar}")
+case $tool in
+    wifi) command=(sudo nmtui) ;;
+    bluetooth) command=("$0" bluetooth) ;;
+    *) echo "oyun-ayar: unknown tool: $tool" >&2; exit 2 ;;
+esac
+[ -n "$check" ] || terminal "${command[@]}"

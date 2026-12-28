@@ -15,8 +15,8 @@ jobs:
       options: --cap-add NET_ADMIN
     timeout-minutes: 10
     steps:
-      - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck openssh-server nftables
+      - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck openssh-server nftables libxml2-utils
       - uses: actions/checkout@v4
-      - run: bats tests/session.bats tests/disk.bats tests/ssh.bats
+      - run: bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats tests/systems.bats
       - if: always()
         run: shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot $(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)

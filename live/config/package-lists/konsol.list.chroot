@@ -52,3 +52,9 @@ libgpg-error0
 retroarch
 openssh-server
 nftables
+pulseaudio-utils
+libretro-nestopia
+libretro-snes9x
+libretro-genesisplusgx
+libretro-mgba
+libretro-core-info

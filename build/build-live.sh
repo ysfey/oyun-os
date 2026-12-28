@@ -12,12 +12,13 @@ apt-get update -q
 apt-get install -y -q --no-install-recommends \
     live-build bats shellcheck curl ca-certificates jq rsync xz-utils zstd \
     dosfstools mtools e2fsprogs exfatprogs gdisk fdisk parted grub-common cpio file \
-    openssh-server nftables
+    openssh-server nftables 7zip git libxml2-utils
 
 cd "$root"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
-bats tests/session.bats tests/disk.bats tests/ssh.bats
+bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
+    tests/systems.bats
 
 # Build in a scratch copy so root-owned files never end up in the checkout.
 work=$(mktemp -d)
@@ -27,7 +28,27 @@ files=config/includes.chroot
 mkdir -p "$files/opt"
 curl -fL --retry 5 -o "$files/opt/ES-DE_x64.AppImage" \
     https://packages.es-de.org/release/3.5.0/ES-DE_x64.AppImage
-(cd "$files/opt" && sha256sum --check "$root/build/checksums.sha256")
+(cd "$files/opt" && sha256sum --check --ignore-missing "$root/build/checksums.sha256")
+
+# Debian has no PlayStation core, so take it from a fixed RetroArch release.
+downloads=$(mktemp -d)
+curl -fsSL --retry 5 -o "$downloads/RetroArch_cores.7z" \
+    https://buildbot.libretro.com/stable/1.22.2/linux/x86_64/RetroArch_cores.7z
+(cd "$downloads" && sha256sum --check --ignore-missing "$root/build/checksums.sha256")
+cores="$files/usr/lib/x86_64-linux-gnu/libretro"
+mkdir -p "$cores"
+7z e -bd -y -o"$cores" "$downloads/RetroArch_cores.7z" -r pcsx_rearmed_libretro.so > /dev/null
+test -s "$cores/pcsx_rearmed_libretro.so"
+
+# Button layouts of known controllers, version 1.22.0. Git checks the content.
+git init -q "$downloads/autoconfig"
+git -C "$downloads/autoconfig" fetch -q --depth 1 \
+    https://github.com/libretro/retroarch-joypad-autoconfig 38cf938bba0adbde375972053068f10d955a9d14
+git -C "$downloads/autoconfig" checkout -q FETCH_HEAD
+mkdir -p "$files/usr/share/libretro/autoconfig"
+cp -r "$downloads/autoconfig/udev" "$files/usr/share/libretro/autoconfig/"
+cp "$downloads/autoconfig/COPYING" "$files/usr/share/libretro/autoconfig/"
+rm -rf "$downloads"
 
 if [ -n "${SSH_PUBKEY:-}" ]; then
     mkdir -p "$files/etc/ssh"
