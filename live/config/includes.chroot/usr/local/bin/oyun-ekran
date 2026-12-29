@@ -8,6 +8,8 @@
   oyun-ekran ses       volume
   oyun-ekran goruntu   television or laptop screen
   oyun-ekran oyun      add games, from a phone or with the stick
+  oyun-ekran yedek     back up or restore game saves
+  oyun-ekran kapak     download game cover art
   oyun-ekran kur       install or update LOS inside the computer
   oyun-ekran kapat     power off or restart
 """
@@ -30,10 +32,12 @@ from pygame._sdl2 import controller  # noqa: E402
 
 import durum  # noqa: E402
 import gonder  # noqa: E402
+import kapak  # noqa: E402
 import kurulum  # noqa: E402
 import menu  # noqa: E402
 import oyunlar  # noqa: E402
 import wifi  # noqa: E402
+import yedek  # noqa: E402
 
 FONTS = {  # the first one that is installed
     False: ["/usr/share/fonts/opentype/inter/Inter-Medium.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
@@ -226,9 +230,9 @@ class Screen:
         pygame.display.flip()
         self.clock.tick(30)
 
-    def choose(self, title, choices, hint="A: Seç     B: Geri"):
+    def choose(self, title, choices, hint="A: Seç     B: Geri", note="", start=0):
         """Returns the number of the chosen line, or None."""
-        mark = 0
+        mark = start
         while True:
             for action in self.actions():
                 if action in ("up", "down"):
@@ -238,9 +242,12 @@ class Screen:
                 elif action == "back":
                     return None
             self.page(title, hint)
+            if note:
+                self.text(note, 20, 4, SOFT)
+            top = 31 if note else 24
             first = max(0, min(mark - 3, len(choices) - 7))
             for line, text in enumerate(choices[first:first + 7]):
-                y = 24 + line * 9
+                y = top + line * 9
                 if first + line == mark:
                     pygame.draw.rect(self.window, TEXT, (int(self.width * .12), int(self.height * (y - 1) / 100),
                                                          int(self.width * .76), int(self.height * .08)), border_radius=12)
@@ -588,6 +595,112 @@ def sound_page(screen):
         screen.show()
 
 
+def backup_page(screen):
+    def run(work):
+        try:
+            return work(), None
+        except yedek.Error as problem:
+            return None, str(problem)
+        except OSError:
+            return None, "Beklenmeyen bir sorun çıktı."
+
+    while True:
+        chosen = screen.choose("Kayıt yedeği", ["Şimdi yedekle", "Yedekten geri yükle"])
+        if chosen is None:
+            return
+        if chosen == 0:
+            result = screen.wait("Yedekleniyor", lambda: run(yedek.backup))
+            created, problem = result if result is not None else (None, "Yedek alınamadı.")
+            if problem:
+                screen.message("Kayıt yedeği", [problem], BAD)
+            else:
+                screen.message("Kayıt yedeği", ["Yedek alındı.", yedek.label(created)], GOOD)
+            continue
+        result = screen.wait("Yedekler aranıyor", lambda: run(yedek.list_backups))
+        found, problem = result if result is not None else (None, "Yedekler okunamadı.")
+        if problem:
+            screen.message("Kayıt yedeği", [problem], BAD)
+            continue
+        if not found:
+            screen.message("Kayıt yedeği", ["Henüz yedek yok."], SOFT)
+            continue
+        pick = screen.choose("Hangi yedek?", [yedek.label(item) for item in found])
+        if pick is None:
+            continue
+        target = found[pick]
+        answer = screen.choose(
+            "Yedekten geri yükle",
+            ["Geri yükle", "Vazgeç"],
+            note="Önce şimdiki kayıtların güvenlik yedeği alınır, sonra bu yedek yüklenir.",
+            start=1,
+        )
+        if answer != 0:
+            continue
+        result = screen.wait("Geri yükleniyor", lambda: run(lambda: yedek.restore(target)))
+        count, problem = result if result is not None else (None, "Geri yüklenemedi.")
+        if problem:
+            screen.message("Kayıt yedeği", [problem], BAD)
+        else:
+            screen.message("Kayıt yedeği", ["Kayıtlar geri yüklendi.", f"{count} dosya yüklendi."], GOOD)
+
+
+def confirm_covers(screen):
+    """Explains what is sent before any network request is made."""
+    mark, choices = 0, ["İndir", "Vazgeç"]
+    while True:
+        for action in screen.actions():
+            if action in ("up", "down"):
+                mark = 1 - mark
+            elif action in ("ok", "start"):
+                return mark == 0
+            elif action == "back":
+                return False
+        screen.page("Kapak resimleri", "A: Seç     B: Geri")
+        screen.text("Oyun dosyalarının adları thumbnails.libretro.com adresine gönderilir.", 24, 4, SOFT)
+        screen.text("Var olan kapakların üstüne yazılmaz.", 32, 4, SOFT)
+        for line, text in enumerate(choices):
+            y = 48 + line * 10
+            if line == mark:
+                pygame.draw.rect(screen.window, TEXT, (int(screen.width * .12), int(screen.height * (y - 1) / 100),
+                                                       int(screen.width * .76), int(screen.height * .08)),
+                                 border_radius=12)
+            screen.text(text, y + .4, 4, DARK if line == mark else SOFT, 15)
+        screen.show()
+
+
+def cover_page(screen, partition="/media/oyunlar", systems=SYSTEMS, open_url=None):
+    games = oyunlar.Library(os.path.join(partition, "ROMs"), os.devnull, systems).games
+    if not games:
+        screen.message("Kapak resimleri", ["Henüz oyun yok."])
+        return
+    if gonder.address() is None:
+        screen.message("Kapak resimleri", ["İnternet bağlantısı yok.", "Önce Wi-Fi'ye bağlan."], BAD)
+        return
+    if not confirm_covers(screen):
+        return
+    job = kapak.Job(games, partition, open_url)
+    while job.running():
+        for action in screen.actions():
+            if action == "back":
+                job.stop()
+        screen.page("Kapak resimleri", "Durduruluyor..." if job.stopping else "B: Durdur")
+        screen.text(f"%{job.percent}", 32, 12, bold=True)
+        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6),
+                          int(screen.height * .03))
+        pygame.draw.rect(screen.window, CARD, bar, border_radius=bar.height)
+        bar.width = bar.width * job.percent // 100
+        pygame.draw.rect(screen.window, MARK, bar, border_radius=bar.height)
+        screen.text(f"{job.done}/{job.total}   {job.text}"[:48], 65, 4.6, SOFT)
+        screen.show()
+    lines = [f"İndirilen: {job.downloaded}", f"Bulunamayan: {job.missing}", f"Zaten olan: {job.existing}"]
+    if job.problem:
+        screen.message("Kapak resimleri", [job.problem, *lines], BAD)
+    elif job.cancelled:
+        screen.message("İndirme durduruldu", lines)
+    else:
+        screen.message("Kapak resimleri tamam", lines, GOOD if job.downloaded else TEXT)
+
+
 def power_page(screen):
     chosen = screen.choose("Kapat", ["Kapat", "Yeniden başlat", "Vazgeç"])
     if chosen in (0, 1):
@@ -609,6 +722,8 @@ PAGES = {
     "ses": sound_page,
     "goruntu": display_page,
     "oyun": games_page,
+    "yedek": backup_page,
+    "kapak": cover_page,
     "kur": install_page,
     "kapat": power_page,
 }

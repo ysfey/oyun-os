@@ -23,14 +23,24 @@ En kolayı: konsolda **Oyun ekle > Telefondan veya bilgisayardan**. Televizyonda
 
 USB'yi başka bir bilgisayara takın. `OYUNLAR` bölümü Windows'ta da açılır. Oyunları `ROMs` içinde konsolun klasörüne, BIOS dosyalarını `BIOS` klasörüne koyun. Windows diğer bölümler için "biçimlendir" derse kabul etmeyin.
 
+## Kapak resimleri
+
+Konsolda **Ayarlar > Kapak resimleri** ekranından yalnızca siz başlattığınızda indirilir. İndirme sırasında oyun dosyalarının adları `thumbnails.libretro.com` adresine gönderilir; var olan kapakların üstüne yazılmaz.
+
+Kapakları elle de ekleyebilirsiniz: `OYUNLAR` bölümünde `KAPAKLAR/<konsol>/` içine oyun dosyasıyla aynı adda `.png`, `.jpg`, `.jpeg` veya `.webp` dosyası kopyalayın.
+
 ## SSH ile bağlanma
 
 Yalnızca yerel ağdan ve imaja konan anahtarla girilir, parola kabul edilmez: `ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ`. Çalışan bir konsolu denetlemek için:
 
     ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ 'bash -s' < tests/smoke.sh
 
+## Kayıtları yedekleme
+
+Konsolda **Ayarlar > Kayıt yedeği > Şimdi yedekle**. Oyun kayıtları (`/home/oyuncu/kayitlar`) ve oyun geçmişi (`oyunlar.json`), Windows'ta da açılan `OYUNLAR` bölümündeki `YEDEKLER` klasörüne zip dosyası olarak kopyalanır. En yeni 5 yedek saklanır; Wi-Fi parolası veya SSH anahtarı yedeğe girmez. Aynı ekrandaki **Yedekten geri yükle** seçeneği, mevcut kayıtların güvenlik yedeğini alıp seçilen yedeği geri yükler.
+
 ## İmajı yeniden yazmadan önce
 
-İmajı USB'ye yazmak **bütün kayıtları ve oyunları siler**. Önce `OYUNLAR` bölümünü ve konsoldaki `/home/oyuncu` klasörünü yedekleyin. Aynı imajdan yazılmış iki USB'yi aynı anda takmayın.
+İmajı USB'ye yazmak **bütün kayıtları ve oyunları siler**. Önce konsolda **Ayarlar > Kayıt yedeği** ekranından kayıtları yedekleyin, ardından `OYUNLAR` bölümünü (oyunlar ve `YEDEKLER` klasörüyle birlikte) başka bir yere kopyalayın. Aynı imajdan yazılmış iki USB'yi aynı anda takmayın.
 
 Oyun ve BIOS dosyaları bu depoda ve imajlarda bulunmaz.
