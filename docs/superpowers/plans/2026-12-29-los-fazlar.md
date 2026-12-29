@@ -35,6 +35,7 @@ Bu fazda iç diske yazılmaz. Bitiş: listede kuruluma engel sorun kalmaz.
 
 - [ ] Yalnızca USB'den açılınca görünen, gamepad ile ilerleyen sihirbaz
 - [ ] İç diskin tamamı LOS'a ayrılır: `LOS-EFI`, `LOS-A`, `LOS-B`, `persistence`, `OYUNLAR`. İkili kurulum yoktur.
+- [ ] `UYGULAMALAR` bölümünün yeri de baştan ayrılır (Faz 7, öneri 24 GiB, ext4). Sonradan eklemek oyun bölümünü bozar. Kesin boyut ve küçük diskteki davranış ölçümle belirlenir.
 - [ ] Sanal makinede birden fazla diskle deneme, yarıda kesilen kurulumu deneme
 
 Güvenlik kuralları:
@@ -58,4 +59,6 @@ Bitiş: sanal makinede kurulan sistem USB'siz açılır, öbür diskler bayt bay
 
 ## Faz 7: Ekler
 
-Wi-Fi'dan oyun atma, kapak resimleri, N64, Dreamcast ve PSP, hafif PC oyunları, Moonlight.
+Wi-Fi'dan oyun atma, kapak resimleri, N64, Dreamcast ve PSP, hafif PC oyunları.
+
+"Uygulamalar" bölümü: gamepad ile uygulama indirme, açma, kaldırma. İlk sürümde yalnızca Kodi ve Moonlight. Mimari: [uygulamalar-mimari](../specs/2026-12-29-uygulamalar-mimari.md).
