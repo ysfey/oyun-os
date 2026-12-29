@@ -2,6 +2,8 @@
 
 Pairing is possible only while a Pairing object is active.
 """
+import subprocess
+
 import dbus
 import dbus.service
 
@@ -23,6 +25,14 @@ def is_gamepad(device):
     kind = int(device.get("Class", 0))
     # Major class "peripheral", minor class joystick (1) or gamepad (2).
     return (kind >> 8) & 0x1F == 5 and (kind >> 2) & 0x0F in (1, 2)
+
+
+def unblock():
+    """Some laptops start with Bluetooth switched off, and BlueZ cannot change that."""
+    try:
+        subprocess.run(["sudo", "-n", "rfkill", "unblock", "bluetooth"], check=False, capture_output=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print("bluetooth:", error, flush=True)
 
 
 class Rejected(dbus.DBusException):
@@ -95,6 +105,7 @@ class Pairing:
             self.adapter = next((p for p, i in self.objects().items() if ADAPTER in i), None)
             if self.adapter is None:
                 return
+            unblock()
             self.set(self.adapter, ADAPTER, "Powered", dbus.Boolean(True))
             if self.agent is None:
                 self.agent = Agent(self.bus, lambda path: path == self.current)

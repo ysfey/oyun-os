@@ -15,7 +15,7 @@ Eski bir laptopu, televizyona bağlanan ve gamepad ile kullanılan oyun konsolun
 
 ## Kurulum ve güncelleme
 
-USB'den açılan LOS'ta **Ayarlar > Laptopa kur**. Kurulum seçilen iç diskteki **her şeyi siler**. Diskte LOS kuruluysa aynı ekran, oyunları ve kayıtları silmeden günceller. Yeni sürüm açılmazsa sonraki açılışta eski sürüm gelir.
+USB'den açılan LOS'ta **Ayarlar > Laptopa kur**. Kurulum seçilen iç diskteki **her şeyi siler**. Diskte LOS kuruluysa aynı ekran, oyunları ve kayıtları silmeden günceller. Yeni sürüm açılmazsa LOS kendiliğinden yeniden başlar ve eski sürüm gelir.
 
 ## Oyun kopyalama
 

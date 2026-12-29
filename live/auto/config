@@ -19,5 +19,5 @@ lb config noauto \
     --chroot-squashfs-compression-type zstd \
     --chroot-squashfs-compression-level 6 \
     --iso-volume LOS \
-    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=los nocomponents=locales,tzdata,keyboard-configuration" \
+    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject panic=5 modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=los nocomponents=locales,tzdata,keyboard-configuration" \
     "$@"

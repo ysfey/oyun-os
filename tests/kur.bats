@@ -60,7 +60,8 @@ nothing_written() { [ ! -e "$tmp/writes" ]; }
     machine "$(stick usb)" "$(disk sda sata 120 '{"partlabel":"LOS-EFI"}' '{"partlabel":"LOS-A"}' \
         '{"partlabel":"LOS-B"}' '{"partlabel":"LOS-KAYIT"}')"
     [ "$(bash "$kur" list | jq .diskler[0].los)" = true ]
-    machine "$(stick usb)" "$(disk sda sata 120 '{"partlabel":"LOS-EFI"}' '{"partlabel":"yeni-LOS-A"}')"
+    machine "$(stick usb)" "$(disk sda sata 120 '{"partlabel":"yeni-LOS-EFI"}' '{"partlabel":"yeni-LOS-A"}' \
+        '{"partlabel":"yeni-LOS-B"}' '{"partlabel":"yeni-LOS-KAYIT"}')"
     [ "$(bash "$kur" list | jq .diskler[0].los)" = false ]
 }
 

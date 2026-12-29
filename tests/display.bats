@@ -50,6 +50,21 @@ HDMI-1 connected (normal left inverted right x axis y axis) 1430mm x 800mm
     [ "$output" = "eDP-1 1366x768" ]
 }
 
+@test "switches to the TV alone and writes down what happened" {
+    export HOME="$BATS_TEST_TMPDIR" PATH="$BATS_TEST_TMPDIR:$PATH"
+    printf '%s\nHDMI-1 connected\n   1920x1080  60.00\nHDMI-2 disconnected\n' "$laptop" > "$HOME/screens"
+    # shellcheck disable=SC2016 # expanded by the pretended xrandr
+    printf '#!/bin/bash\n[ $# -gt 0 ] || exec cat "$HOME/screens"\necho "$*" >> "$HOME/calls"\nexit "${XRANDR_RESULT:-0}"\n' > "$HOME/xrandr"
+    chmod +x "$HOME/xrandr"
+    bash "$display" picture
+    [ "$(cat "$HOME/calls")" = "--output HDMI-1 --mode 1920x1080 --scale 1x1 --primary --output eDP-1 --off --output HDMI-2 --off" ]
+    grep -q 'result 0' "$HOME/.local/state/oyun-goruntu.log"
+    # A refused mode ends with some picture, and in the log.
+    XRANDR_RESULT=1 bash "$display" picture
+    [ "$(tail -n 1 "$HOME/calls")" = "--auto" ]
+    grep -q 'result 1' "$HOME/.local/state/oyun-goruntu.log"
+}
+
 @test "prints nothing when no screen is connected" {
     run bash "$display" choose <<< "HDMI-1 disconnected (normal left inverted right x axis y axis)"
     [ "$status" -eq 0 ]

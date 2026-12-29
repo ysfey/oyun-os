@@ -53,6 +53,11 @@ mount_partition() {
     grep -qw noeject "$mnt/live/slot.cfg"
 }
 
+@test "a system that cannot start restarts by itself, so GRUB can go back to the old one" {
+    mount_partition 1
+    grep -qw 'panic=5' "$mnt/live/slot.cfg"
+}
+
 @test "system fills at most 80 percent of slot A" {
     mount_partition 1
     [ "$(df --output=pcent "$mnt" | tail -1 | tr -dc 0-9)" -le 80 ]

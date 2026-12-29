@@ -78,7 +78,7 @@ targets() {
             and ([.. | objects | .mountpoints[]? | select(. != null)] | length == 0))
         | {yol: .name, ad: ((.model // "Disk") | gsub("^ +| +$"; "")), boyut: .size,
             windows: any(.children[]?; .fstype == "ntfs" or .fstype == "BitLocker"),
-            los: ([.children[]?.partlabel] | contains(["LOS-EFI", "LOS-A", "LOS-B", "LOS-KAYIT"])),
+            los: (["LOS-EFI", "LOS-A", "LOS-B", "LOS-KAYIT"] - [.children[]?.partlabel] == []),
             ham: [.name, .model, .serial, .size, .ptuuid]}' |
         while read -r entry; do
             jq -c --arg id "$(jq -c .ham <<< "$entry" | sha256sum | cut -c1-16)" \

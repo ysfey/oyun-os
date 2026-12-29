@@ -36,7 +36,7 @@ Bu fazda iç diske yazılmaz. Bitiş: listede kuruluma engel sorun kalmaz.
 - [x] Yalnızca USB'den açılınca görünen, gamepad ile ilerleyen sihirbaz (Ayarlar > Laptopa kur, `oyun-kur`)
 - [x] İç diskin tamamı LOS'a ayrılır: `LOS-EFI`, `LOS-A`, `LOS-B`, `LOS-KAYIT`, `OYUNLAR`. İkili kurulum yoktur. Kayıt bölümünün adı USB'dekinden farklıdır, yoksa ikisi takılıyken live-boot ikisini de bağlar.
 - [x] `UYGULAMALAR` bölümünün yeri de baştan ayrılır (Faz 7, 24 GiB, ext4). Sonradan eklemek oyun bölümünü bozar. 64 GiB'tan küçük diskte bu bölüm açılmaz.
-- [ ] Sanal makinede birden fazla diskle deneme, yarıda kesilen kurulumu deneme
+- [x] Sanal makinede birden fazla diskle deneme, yarıda kesilen kurulumu deneme
 
 Güvenlik kuralları:
 
@@ -55,7 +55,7 @@ Bitiş: sanal makinede kurulan sistem USB'siz açılır, öbür diskler bayt bay
 
 ## Faz 6: "Güncelle"
 
-- [x] Yeni sürümlü USB ile boş sistem bölümüne yazma, açılmazsa eskisine dönüş, kayıtların ve oyunların korunması. Menü 20 saniye açık kalınca yeni sürüm onaylanır.
+- [x] Yeni sürümlü USB ile boş sistem bölümüne yazma, açılmazsa kendiliğinden yeniden başlayıp eskisine dönüş, kayıtların ve oyunların korunması. Menü 20 saniye açık kalınca yeni sürüm onaylanır.
 - [ ] USB'siz, internetten güncelleme
 
 ## Faz 7: Ekler

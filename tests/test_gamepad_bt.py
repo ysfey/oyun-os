@@ -3,6 +3,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import dbus
 import dbus.mainloop.glib
@@ -17,6 +18,13 @@ MOCK = "org.bluez.Mock"
 
 
 class GamepadKind(unittest.TestCase):
+    def test_a_switched_off_bluetooth_is_switched_on_first(self):
+        with mock.patch("gamepad_bt.subprocess.run") as run:
+            gamepad_bt.unblock()
+        self.assertEqual(run.call_args[0][0][-3:], ["rfkill", "unblock", "bluetooth"])
+        with mock.patch("gamepad_bt.subprocess.run", side_effect=OSError):
+            gamepad_bt.unblock()
+
     def test_only_gamepads_and_joysticks_count(self):
         self.assertTrue(gamepad_bt.is_gamepad({"Icon": "input-gaming"}))
         self.assertTrue(gamepad_bt.is_gamepad({"Class": 0x002508}))
