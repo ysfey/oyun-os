@@ -150,6 +150,22 @@ mount_partition() {
     [ -z "$missing" ] || { echo "missing: $missing"; false; }
 }
 
+@test "StreamHub can start" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(for path in opt/streamhub/electron usr/local/bin/oyun-izle; do
+        [ -x "$root/$path" ] || echo "$path"
+    done
+    [ -u "$root/opt/streamhub/chrome-sandbox" ] || echo chrome-sandbox
+    for path in opt/streamhub/app/main.js opt/streamhub/app/renderer/tv.js usr/lib/x86_64-linux-gnu/libgtk-3.so.0; do
+        [ -e "$root/$path" ] || echo "$path"
+    done)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
 @test "Xbox 360 mode gamepads, zram, clock and sound have what they need" {
     mount_partition 1
     root=$(mktemp -d)

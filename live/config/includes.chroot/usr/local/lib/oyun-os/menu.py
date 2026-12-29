@@ -11,6 +11,7 @@ import time
 import pygame
 
 import durum
+import gonder
 import kurulum
 import oyunlar
 
@@ -24,7 +25,7 @@ COLORS = [  # background and detail of the drawn covers
 ]
 IDLE = 300  # seconds until the screen goes dark
 RECENT, FAVOURITES, ALL = "Son oynananlar", "Favoriler", "Bütün oyunlar"
-SIDE = ["Ana sayfa", "Kütüphane", "Oyun ekle", None, "Gamepad", "Wi-Fi", "Ayarlar", None, "Kapat"]
+SIDE = ["Ana sayfa", "Kütüphane", "Dizi ve film", "Oyun ekle", None, "Gamepad", "Wi-Fi", "Ayarlar", None, "Kapat"]
 
 
 def background(width, height):
@@ -103,6 +104,8 @@ class Menu:
                 self.grid = chosen == "Kütüphane"
                 self.tab = RECENT if not self.grid and self.library.recent() else ALL
                 self.index, self.on_tabs = 0, False
+            elif chosen == "Dizi ve film":
+                self.watch()
             elif chosen == "Ayarlar":
                 self.settings()
             else:
@@ -181,7 +184,7 @@ class Menu:
             self.play(games[self.index])
 
     def play(self, game):
-        self.draw_loading(game)
+        self.draw_loading(game.title)
         status, seconds = self.start(game.command)
         if status != 0 and seconds < 5:
             self.screen.message(game.title[:40], ["Oyun açılamadı.", "Dosya bozuk veya eksik olabilir."], LOW)
@@ -191,6 +194,16 @@ class Menu:
             self.tab = RECENT
         if self.tab == RECENT:
             self.index = 0
+
+    def watch(self):
+        """Films and series, with StreamHub."""
+        if gonder.address() is None:
+            self.screen.message("Dizi ve film", ["Konsol ağa bağlı değil.", "Önce Wi-Fi'ye bağlan."], LOW)
+            return
+        self.draw_loading("Dizi ve film")
+        status, _ = self.start(["oyun-izle"])
+        if status != 0:
+            self.screen.message("Dizi ve film", ["StreamHub beklenmedik şekilde kapandı."], LOW)
 
     def start(self, command):
         """Runs a game. Returns its exit status and how long it ran."""
@@ -548,11 +561,11 @@ class Menu:
             line = longer
         return [line]
 
-    def draw_loading(self, game):
-        """Stays on the screen until the game has opened its own window."""
+    def draw_loading(self, title):
+        """Stays on the screen until the program has opened its own window."""
         self.screen.window.fill(DARK)
         self.write("Açılıyor", 64, 480, 34, DIM)
-        self.write(game.title, 64, 550, 60, bold=True, width=self.wide - 128)
+        self.write(title, 64, 550, 60, bold=True, width=self.wide - 128)
         pygame.display.flip()
 
     def draw_side(self):

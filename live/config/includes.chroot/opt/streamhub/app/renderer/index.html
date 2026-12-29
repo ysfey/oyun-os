@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://image.tmdb.org data:; connect-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<title>StreamHub</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="tv.css"></head>
+<body>
+<header>
+  <h1><img src="logo.png" alt="">StreamHub</h1>
+  <div id="subs"></div>
+  <input id="q" placeholder="Film, dizi ara…">
+  <select id="type"><option value="movie">Film</option><option value="tv">Dizi</option></select>
+  <button id="cog" class="icon" title="Ayarlar" aria-label="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+</header>
+<div id="pbar"><button id="pback">Kapat</button><span id="ptitle"></span><button id="pxray" title="Bölüm, müzik ve oyuncular (F7)" aria-pressed="false">X-Ray</button><button id="ppip" title="Videoyu yüzen küçük pencereye al (F8)">PiP</button><button id="prec" title="Ekran + ses kaydı (F9)">Kayda başla</button><button id="pshot" title="Ekran görüntüsü al (F10)">Ekran görüntüsü</button><button id="pext">Tarayıcıda aç</button></div>
+<aside id="xray" aria-label="X-Ray" hidden>
+  <div class="xh"><b id="xTitle"></b><button id="xEp" title="Bölümü elle seç" hidden></button></div>
+  <form id="xForm" hidden>
+    <label>Sezon <input id="xS" type="number" min="1" max="9999" required></label>
+    <label>Bölüm <input id="xB" type="number" min="1" max="9999" required></label>
+    <button>Seç</button>
+  </form>
+  <button id="xTune">Müzikleri Tunefind'da aç</button>
+  <div id="xCast"></div>
+</aside>
+<section id="hero" hidden></section>
+<section id="cmd">
+  <b id="cmdLogo">✳ Claude</b>
+  <input id="cmdIn" placeholder="Claude'a söyle: “Dark'ta bir sonraki bölüme geçtim”">
+  <button id="mic" class="icon" title="Sesle söyle (Windows sesle yazma)" aria-label="Sesle söyle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="cmdGo">Gönder</button>
+  <span id="cmdOut" aria-live="polite"></span>
+</section>
+<section id="cont"></section>
+<div id="banner"></div>
+<div id="rows" hidden></div>
+<main id="grid"></main>
+<dialog id="dlg"><form method="dialog">
+  <h2>Ayarlar</h2>
+  <label>TMDB API anahtarı (v3) <input id="key" type="password" placeholder="boşsa demo veri"></label>
+  <p class="hint" id="keyMsg"></p>
+  <label>OMDb API anahtarı (IMDb puanı, poster, özet) <input id="omdb" type="password" placeholder="omdbapi.com/apikey.aspx"></label>
+  <label>Bölge <input id="region" maxlength="2" value="TR"></label>
+  <label class="chk"><input type="checkbox" id="autoSync"> Açılışta siteden son izlenenleri otomatik çek</label>
+  <label class="chk"><input type="checkbox" id="clearKeys"> Kayıtlı anahtarları sil</label>
+  <div class="row"><button type="button" id="bkExport">Yedek al</button><button type="button" id="bkImport">Yedekten yükle</button></div>
+  <p class="hint" id="bkMsg">Yedek: izleme kayıtları, notlar, abonelikler. API anahtarları ve oturum bilgisi yedeğe girmez.</p>
+  <p class="hint">Kısayollar (oynatıcıda): F7 X-Ray · F8 PiP · F9 kayıt · F10 ekran görüntüsü.</p>
+  <p class="hint">Anahtar: themoviedb.org → Ayarlar → API. Diske şifreli kaydedilir.</p>
+  <button id="saveBtn" value="ok">Kaydet</button>
+</form></dialog>
+<script src="app.js"></script>
+<script src="xray.js"></script>
+<script src="nav.js"></script>
+<script src="tv.js"></script>
+</body></html>

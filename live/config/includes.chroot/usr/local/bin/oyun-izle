@@ -1,0 +1,18 @@
+#!/bin/bash
+# Films and series: StreamHub on the whole screen, used with the gamepad.
+set -uo pipefail
+
+dir=${STREAMHUB_DIR:-/opt/streamhub}
+
+watch() {
+    "$dir/electron" "$dir/app" --tv --ozone-platform=x11 --password-store=basic
+}
+
+watch
+status=$?
+# 75: Widevine has just been downloaded. On Linux it only works after a restart.
+if [ "$status" -eq 75 ]; then
+    watch
+    status=$?
+fi
+exit "$status"

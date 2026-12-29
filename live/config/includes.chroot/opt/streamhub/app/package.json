@@ -1,0 +1,49 @@
+{
+  "name": "streamhub",
+  "version": "0.1.0",
+  "description": "Üyeliklerine göre film/dizi kataloğu ve deep link başlatıcı",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "pack": "electron-builder --win dir",
+    "dist": "electron-builder --win nsis",
+    "perf": "node test/perf.js 3",
+    "smoke": "node test/smoke.js",
+    "watchtest": "node test/watch.js",
+    "xraytest": "node test/xray-app.js",
+    "readertest": "electron test/site-reader.js",
+    "tvtest": "node test/tv-app.js",
+    "backuptest": "node test/backup.js"
+  },
+  "devDependencies": {
+    "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.streamhub",
+    "productName": "StreamHub",
+    "electronVersion": "45.5.0",
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "renderer/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

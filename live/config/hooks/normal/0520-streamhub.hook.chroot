@@ -1,0 +1,12 @@
+#!/bin/sh
+# Lets StreamHub's Electron run. The build derives modes from scripts only.
+set -e
+
+cd /opt/streamhub
+test -s app/main.js
+chmod 755 electron chrome_crashpad_handler
+chmod 4755 chrome-sandbox
+if ldd electron | grep "not found"; then
+    echo "StreamHub needs libraries that are not installed" >&2
+    exit 1
+fi

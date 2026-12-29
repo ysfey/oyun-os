@@ -230,11 +230,25 @@ class HomeScreen(Folder):
 
     def test_the_left_menu_opens_every_page(self):
         self.some_games()
-        downs = {"oyun": 2, "gamepad": 3, "wifi": 4, "kapat": 6}
+        downs = {"oyun": 3, "gamepad": 4, "wifi": 5, "kapat": 7}
         for name, count in downs.items():
             self.opened.clear()
             self.play("start", *["down"] * count, "ok")
             self.assertEqual(self.opened, [name])
+
+    def test_films_open_from_the_left_menu(self):
+        self.some_games()
+        films = ("start", "down", "down", "ok")
+        with mock.patch("menu.gonder.address", return_value="192.168.1.5"):
+            home = self.play(*films)
+        self.assertEqual((self.started, home.library.recent()), (["oyun-izle"], []))
+        for address, status, text in ((None, 0, "bağlı değil"), ("192.168.1.5", 1, "kapandı")):
+            self.started.clear()
+            with mock.patch("menu.gonder.address", return_value=address), \
+                    mock.patch.object(self.screen, "message") as message:
+                self.play(*films, status=status)
+            self.assertIn(text, message.call_args.args[1][0])
+            self.assertEqual(self.started, [] if address is None else ["oyun-izle"])
 
     def test_the_library_shows_all_games_in_a_grid(self):
         self.some_games()

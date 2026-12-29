@@ -23,6 +23,10 @@ En kolayı: konsolda **Oyun ekle > Telefondan veya bilgisayardan**. Televizyonda
 
 USB'yi başka bir bilgisayara takın. `OYUNLAR` bölümü Windows'ta da açılır. Oyunları `ROMs` içinde konsolun klasörüne, BIOS dosyalarını `BIOS` klasörüne koyun. Windows diğer bölümler için "biçimlendir" derse kabul etmeyin.
 
+## Dizi ve film
+
+**Menü > Dizi ve film** StreamHub'ı açar. Üyelik gerekir; giriş sitelerin kendi sayfasında yapılır. Select + Start 1 saniye basılı tutulunca menüye dönülür. Linux'ta bazı siteler düşük çözünürlük verebilir ya da hiç oynatmayabilir. StreamHub'ın yeni sürümünü almak için: `bash build/streamhub-al.sh STREAMHUB_KLASÖRÜ`.
+
 ## SSH ile bağlanma
 
 Yalnızca yerel ağdan ve imaja konan anahtarla girilir, parola kabul edilmez: `ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ`. Çalışan bir konsolu denetlemek için:

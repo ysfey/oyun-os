@@ -1,0 +1,21 @@
+/* TV kipi (body.tv): uzaktan okunur, gamepad ile gezilir. Yakınlaştırma main.js'te ekran yüksekliğine göre ayarlanır. */
+body.tv{--display:Inter,"DejaVu Sans",sans-serif;--text:Inter,"DejaVu Sans",sans-serif;padding-bottom:44px;cursor:none}
+body.tv.player{padding-bottom:0}
+/* Başlık sayfayla kayar: yukarı basınca önce üstteki satıra gidilsin */
+body.tv header{position:absolute}
+body.tv #subs{flex-wrap:nowrap}
+body.tv :is(#cmd,#pbar,#ppip,#prec,#pshot,#pext,#xTune,.arr,dialog .row,#bkMsg,#bkMsg~.hint){display:none!important}
+body.tv .tvfocus{outline:4px solid var(--amber)!important;outline-offset:3px}
+body.tv .card.tvfocus{outline:none!important}
+body.tv .card.tvfocus .pw,body.tv .card:has(.tvfocus) .pw{outline:4px solid var(--amber)!important;outline-offset:3px}
+body.tv :is(.card .btns button,.cc .a button,.cc .m,.newep,.card .o){font-size:14px}
+body.tv #xray{top:0}
+body.tv #xray:not([hidden]){z-index:5}
+.tvbar{position:fixed;inset:auto 0 0;height:44px;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--foam);font-size:14px;font-weight:600;white-space:pre}
+body.tv.player .tvbar{height:6vh}
+.tvkb{position:fixed;inset:auto 0 0;height:46vh;z-index:40;display:flex;flex-direction:column;gap:5px;padding:8px 12%;background:var(--ink);color:var(--foam)}
+.tvkbtext{flex:none;height:28px;font-size:17px;text-align:center;overflow:hidden;white-space:nowrap}
+.tvkbrow{flex:1;min-height:0;display:flex;gap:5px}
+.tvkey{flex:1;display:grid;place-items:center;border-radius:var(--r);background:var(--lake2);font-size:18px;font-weight:600}
+.tvkey.on{background:var(--foam);color:var(--ink)}
+.tvkbhelp{flex:none;text-align:center;font-size:13px;white-space:pre}

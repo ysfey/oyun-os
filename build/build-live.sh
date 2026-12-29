@@ -19,7 +19,7 @@ cd "$root"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
 bats tests/apply.bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
-    tests/systems.bats tests/kur.bats
+    tests/systems.bats tests/kur.bats tests/izle.bats
 python3 tests/test_ekran.py
 python3 tests/test_menu.py
 python3 tests/test_gonder.py
@@ -44,6 +44,13 @@ cores="$files/usr/lib/x86_64-linux-gnu/libretro"
 mkdir -p "$cores"
 7z e -bd -y -o"$cores" "$downloads/RetroArch_cores.7z" -r pcsx_rearmed_libretro.so > /dev/null
 test -s "$cores/pcsx_rearmed_libretro.so"
+
+# StreamHub (films and series) runs on castLabs' Electron, which can play protected streams.
+curl -fsSL --retry 5 -o "$downloads/electron-linux-x64.zip" \
+    "https://github.com/castlabs/electron-releases/releases/download/v45.5.0%2Bwvcus/electron-v45.5.0+wvcus-linux-x64.zip"
+(cd "$downloads" && sha256sum --check --ignore-missing "$root/build/checksums.sha256")
+7z x -bd -y -o"$files/opt/streamhub" "$downloads/electron-linux-x64.zip" > /dev/null
+test -s "$files/opt/streamhub/electron"
 
 # Button layouts of known controllers, version 1.22.0. Git checks the content.
 git init -q "$downloads/autoconfig"

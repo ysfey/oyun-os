@@ -28,6 +28,13 @@ Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
 - [ ] Select + Start oyundan menüye dönüyor.
 - [ ] 30 dakika oyunda yavaşlama yok. Sıcaklık (`cat /sys/class/thermal/thermal_zone*/temp`, binde bir derece): ____
 
+**Dizi ve film** (hesaplara kendiniz girin)
+- [ ] Menü > Dizi ve film açılıyor. İlk açılışta bir kez kendiliğinden yeniden başlayabilir.
+- [ ] Gamepad ile platform seçiliyor, siteye giriliyor, video oynuyor. Görüntü ve ses düzgün. Netflix: ____ Disney+: ____ Prime Video: ____ HBO Max: ____
+- [ ] TMDB anahtarı kaydediliyor ve yeniden açınca duruyor.
+- [ ] 30 dakika videoda takılma yok. Boş RAM: ____
+- [ ] Select + Start'ı 1 saniye basılı tutunca LOS menüsüne dönüyor.
+
 **Ölçümler** (`ssh oyuncu@ADRES 'bash -s' < tests/olcum.sh`, bir kez menüde, bir kez oyunda)
 - [ ] Açılış süresi: ____
 - [ ] Menüde boş RAM: ____ ve zram etkin
