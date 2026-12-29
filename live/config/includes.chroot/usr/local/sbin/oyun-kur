@@ -120,17 +120,17 @@ used() { df -B1 --output=used "$1" | tail -n 1; }
 
 # copy FROM_PERCENT TO_PERCENT TEXT TARGET SOURCE...: copies and tells how far it is
 copy() {
-    local from=$1 to=$2 text=$3 target=$4 total start done job
+    local from=$1 to=$2 text=$3 target=$4 total start copied job
     shift 4
     total=$(du -scb "$@" | tail -n 1 | cut -f1)
     start=$(used "$target")
     rsync -rlt --exclude=/lost+found "$@" "$target/" &
     job=$!
     while kill -0 "$job" 2> /dev/null; do
-        done=$(($(used "$target") - start))
-        ((done <= total)) || done=$total
-        ((done >= 0)) || done=0
-        progress $((from + (to - from) * done / (total + 1))) "$text"
+        copied=$(($(used "$target") - start))
+        ((copied <= total)) || copied=$total
+        ((copied >= 0)) || copied=0
+        progress $((from + (to - from) * copied / (total + 1))) "$text"
         sleep 1
     done
     wait "$job"
