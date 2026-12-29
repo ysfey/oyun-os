@@ -220,6 +220,33 @@ class Downloading(Folder):
         self.assertFalse((self.path / "KAPAKLAR/nes/Ada.png").exists())
         self.assertTrue((self.path / "KAPAKLAR/nes/Bora.png").exists())
 
+    def test_a_404_is_checked_once_more_past_the_cache_of_the_server(self):
+        self.rom("nes/Ada.nes")
+        self.rom("nes/Yok.nes")
+        tried = []
+
+        def opener(request, _timeout):
+            tried.append(request.full_url.rsplit("/", 1)[1])
+            if tried[-1] == "Ada.png?yeniden=1":
+                return FakeResponse(self.png, request.full_url)
+            raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
+
+        job = self.run_job(self.library().games, opener)
+        self.assertEqual(tried, ["Ada.png", "Ada.png?yeniden=1", "Yok.png", "Yok.png?yeniden=1"])
+        self.assertEqual((job.downloaded, job.missing, job.problem), (1, 1, None))
+        self.assertEqual((self.path / "KAPAKLAR/nes/Ada.png").read_bytes(), self.png)
+
+    def test_other_errors_are_not_asked_again(self):
+        self.rom("nes/Ada.nes")
+        tried = []
+
+        def opener(request, _timeout):
+            tried.append(request.full_url)
+            raise urllib.error.HTTPError(request.full_url, 503, "Unavailable", {}, None)
+
+        job = self.run_job(self.library().games, opener)
+        self.assertEqual((len(tried), job.failed, job.missing), (1, 1, 0))
+
     def test_stops_after_three_consecutive_network_errors(self):
         for name in ("nes/A.nes", "nes/B.nes", "nes/C.nes", "nes/D.nes", "nes/E.nes"):
             self.rom(name)
@@ -242,12 +269,12 @@ class Downloading(Folder):
         def opener(request, _timeout):
             nonlocal calls
             calls += 1
-            if calls in (1, 2, 4, 5):
+            if "/C.png" not in request.full_url:
                 raise urllib.error.URLError("blip")
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
 
         job = self.run_job(self.library().games, opener)
-        self.assertEqual(calls, 5)
+        self.assertEqual(calls, 6)
         self.assertEqual((job.missing, job.failed), (1, 4))
 
     def test_a_single_network_error_is_reported_too(self):

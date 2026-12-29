@@ -204,6 +204,19 @@ def fetch(url, open_url=None, stop=None):
     return bytes(data)
 
 
+def fetch_cover(url, open_url=None, stop=None):
+    """Like fetch, but asks once more after a 404.
+
+    Parts of the server's cache keep an old 404 for covers that exist. The added query leads past it.
+    """
+    try:
+        return fetch(url, open_url, stop)
+    except urllib.error.HTTPError as error:
+        if error.code != 404 or (stop and stop()):
+            raise
+    return fetch(url + "?yeniden=1", open_url, stop)
+
+
 def save(game, data, partition=PARTITION, covers=None):
     """Writes a cover beside its final name first, never replacing an existing one."""
     partition = Path(partition)
@@ -280,7 +293,7 @@ class Job:
                 self.done += 1
                 continue
             try:
-                data = fetch(url, self.open_url, self._stop.is_set)
+                data = fetch_cover(url, self.open_url, self._stop.is_set)
             except Cancelled:
                 self.cancelled = True
                 break
