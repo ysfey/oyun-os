@@ -312,12 +312,12 @@ def wifi_page(screen):
             password = screen.type_text(f"{name} parolası")
             if password is None:
                 continue
-        problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password))
+        problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password, network["wpa3"]))
         if problem and network["locked"] and password is None:
             password = screen.type_text(f"{name} parolası")
             if password is None:
                 continue
-            problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password))
+            problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password, network["wpa3"]))
         if problem == "":
             screen.message("Wi-Fi", [f"{name} ağına bağlandı.", "Bundan sonra kendiliğinden bağlanır."], GOOD)
             return

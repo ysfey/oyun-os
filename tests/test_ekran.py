@@ -28,11 +28,16 @@ class WifiList(unittest.TestCase):
 
         def run(command, **options):
             calls.append((command, options["input"]))
-            return mock.Mock(returncode=0, stdout="")
+            return mock.Mock(returncode=0, stdout="", stderr="")
         with mock.patch("wifi.subprocess.run", run):
             self.assertEqual(wifi.connect("Ev", "gizli123"), "")
         self.assertFalse(any("gizli123" in " ".join(command) for command, _ in calls))
-        self.assertIn("gizli123\n", [text for _, text in calls])
+        self.assertIn("802-11-wireless-security.psk:gizli123\n", [text for _, text in calls])
+
+    def test_a_password_that_is_too_short_is_refused_at_once(self):
+        with mock.patch("wifi.subprocess.run") as run:
+            self.assertEqual(wifi.connect("Ev", "kisa"), "Parola en az 8 karakter olmalı.")
+        run.assert_not_called()
 
 
 class OnScreenKeyboard(unittest.TestCase):
@@ -75,11 +80,11 @@ class Pages(unittest.TestCase):
 
     def test_wifi_is_connected_with_the_gamepad_only(self):
         used = []
-        network = {"name": "Ev", "signal": 80, "locked": True, "connected": False}
+        network = {"name": "Ev", "signal": 80, "locked": True, "wpa3": False, "connected": False}
         self.play("ok", "ok", "right", "ok", "start", "ok")
         self.screen.wait = lambda _title, work: work()
         with mock.patch.multiple(wifi, has_card=lambda: True, scan=lambda: [network], saved=lambda _n: False,
-                                 connect=lambda name, password: used.append((name, password)) or ""):
+                                 connect=lambda name, password, _wpa3: used.append((name, password)) or ""):
             ekran.wifi_page(self.screen)
         self.assertEqual(used, [("Ev", "qw")])
 
