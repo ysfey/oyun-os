@@ -21,6 +21,7 @@ jobs:
       - run: python3 tests/test_ekran.py
       - run: python3 tests/test_menu.py
       - run: python3 tests/test_gonder.py
+      - run: python3 tests/test_kapak.py
       - run: python3 tests/test_gamepad_bt.py > /dev/null
       - run: msgfmt --check-format -o /dev/null build/tr.po
       - if: always()

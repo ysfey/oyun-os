@@ -23,6 +23,12 @@ En kolayı: konsolda **Oyun ekle > Telefondan veya bilgisayardan**. Televizyonda
 
 USB'yi başka bir bilgisayara takın. `OYUNLAR` bölümü Windows'ta da açılır. Oyunları `ROMs` içinde konsolun klasörüne, BIOS dosyalarını `BIOS` klasörüne koyun. Windows diğer bölümler için "biçimlendir" derse kabul etmeyin.
 
+## Kapak resimleri
+
+Konsolda **Ayarlar > Kapak resimleri** ekranından yalnızca siz başlattığınızda indirilir. İndirme sırasında oyun dosyalarının adları `thumbnails.libretro.com` adresine gönderilir; var olan kapakların üstüne yazılmaz.
+
+Kapakları elle de ekleyebilirsiniz: `OYUNLAR` bölümünde `KAPAKLAR/<konsol>/` içine oyun dosyasıyla aynı adda `.png`, `.jpg`, `.jpeg` veya `.webp` dosyası kopyalayın.
+
 ## SSH ile bağlanma
 
 Yalnızca yerel ağdan ve imaja konan anahtarla girilir, parola kabul edilmez: `ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ`. Çalışan bir konsolu denetlemek için:

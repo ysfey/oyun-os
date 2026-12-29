@@ -11,6 +11,7 @@ import time
 import pygame
 
 import durum
+import kapak
 import kurulum
 import oyunlar
 
@@ -213,13 +214,16 @@ class Menu:
         # An installed console has nothing to install.
         if (kurulum.state() or {}).get("usb"):
             rows.append(("Laptopa kur", "kur"))
-        rows.append(("LOS hakkında", None))
+        rows += [("Kapak resimleri", "kapak"), ("LOS hakkında", None)]
         while True:
             chosen = self.screen.choose("Ayarlar", [text for text, _ in rows])
             if chosen is None:
                 return
-            if rows[chosen][1]:
-                self.pages[rows[chosen][1]](self.screen)
+            page = rows[chosen][1]
+            if page:
+                self.pages[page](self.screen)
+                if page == "kapak":
+                    self.cache.clear()
             else:
                 self.about()
 
@@ -482,8 +486,18 @@ class Menu:
     def cover(self, game, width, height):
         return self.cached(("cover", game.key, round(width), height), lambda: self.make_cover(game, width, height))
 
+    def load_cover(self, game):
+        path = kapak.find(game, self.library.roms.parent / "KAPAKLAR")
+        if not path or not kapak.image_ok(path):
+            return None
+        try:
+            image = pygame.image.load(str(path))
+            return image.convert_alpha() if image.get_width() > 0 and image.get_height() > 0 else None
+        except (pygame.error, OSError, ValueError, MemoryError):
+            return None
+
     def make_cover(self, game, width, height):
-        """A drawn cover: the name decides on colors and motif, so a game always looks the same."""
+        """Cover art when available, else a drawn cover whose colors and motif come from the name."""
         number = int(hashlib.sha256(game.title.encode()).hexdigest()[:8], 16)
         (back, detail), motif = COLORS[number % len(COLORS)], number // len(COLORS) % 5
         scale = self.screen.height / 1080 * (2 if self.screen.height <= 1200 else 1)
@@ -493,42 +507,63 @@ class Menu:
 
         def p(x, y):
             return round(x * scale), round(y * scale)
-        middle = width * (.72 if width > 500 else .5)
-        if motif == 0:  # planet
-            pygame.draw.circle(image, detail, p(middle, 140), round(85 * scale))
-            ring = pygame.Rect(0, 0, *p(280, 44))
-            ring.center = p(middle, 140)
-            pygame.draw.ellipse(image, SOFT, ring, max(2, round(6 * scale)))
-        elif motif == 1:  # mountains
-            pygame.draw.circle(image, detail, p(middle + 60, 95), round(44 * scale))
-            for x, peak, half in ((-110, 170, 90), (0, 130, 120), (110, 190, 90)):
-                pygame.draw.polygon(image, shadow, [p(middle + x - half, height - 100), p(middle + x, peak), p(middle + x + half, height - 100)])
-        elif motif == 2:  # road
-            pygame.draw.circle(image, detail, p(middle, 125), round(52 * scale))
-            pygame.draw.polygon(image, shadow, [p(middle, 172), p(middle - 150, height), p(middle + 150, height)])
-            pygame.draw.rect(image, detail, (*p(0, 170), *p(width, 5)))
-        elif motif == 3:  # castle
-            pygame.draw.circle(image, detail, p(middle + 90, 70), round(30 * scale))
-            for x in (-85, -20, 45):
-                pygame.draw.rect(image, shadow, (*p(middle + x, 130), *p(40, 60)))
-            pygame.draw.rect(image, shadow, (*p(middle - 85, 165), *p(170, height - 265)))
-            pygame.draw.rect(image, detail, (*p(middle - 16, height - 160), *p(32, 60)), border_radius=round(14 * scale))
-        else:  # sea
-            pygame.draw.circle(image, detail, p(middle, 110), round(48 * scale))
-            for row in range(3):
-                wave = [p(x, 165 + row * 40 + 9 * math.sin(x / 26 + row * 2)) for x in range(0, round(width) + 8, 8)]
-                tone = [int(a + (b - a) * (row + 1) / 4) for a, b in zip(back, shadow)]
-                pygame.draw.polygon(image, tone, [*wave, p(width, height), p(0, height)])
-        if height > 0:
-            pygame.draw.rect(image, shadow, (*p(0, height - 112), *p(width, 112)))
+        art, big, art_left = self.load_cover(game), width > 500, None
+        if art is None:
+            middle = width * (.72 if big else .5)
+            if motif == 0:  # planet
+                pygame.draw.circle(image, detail, p(middle, 140), round(85 * scale))
+                ring = pygame.Rect(0, 0, *p(280, 44))
+                ring.center = p(middle, 140)
+                pygame.draw.ellipse(image, SOFT, ring, max(2, round(6 * scale)))
+            elif motif == 1:  # mountains
+                pygame.draw.circle(image, detail, p(middle + 60, 95), round(44 * scale))
+                for x, peak, half in ((-110, 170, 90), (0, 130, 120), (110, 190, 90)):
+                    pygame.draw.polygon(image, shadow, [p(middle + x - half, height - 100), p(middle + x, peak),
+                                                        p(middle + x + half, height - 100)])
+            elif motif == 2:  # road
+                pygame.draw.circle(image, detail, p(middle, 125), round(52 * scale))
+                pygame.draw.polygon(image, shadow, [p(middle, 172), p(middle - 150, height), p(middle + 150, height)])
+                pygame.draw.rect(image, detail, (*p(0, 170), *p(width, 5)))
+            elif motif == 3:  # castle
+                pygame.draw.circle(image, detail, p(middle + 90, 70), round(30 * scale))
+                for x in (-85, -20, 45):
+                    pygame.draw.rect(image, shadow, (*p(middle + x, 130), *p(40, 60)))
+                pygame.draw.rect(image, shadow, (*p(middle - 85, 165), *p(170, height - 265)))
+                pygame.draw.rect(image, detail, (*p(middle - 16, height - 160), *p(32, 60)),
+                                 border_radius=round(14 * scale))
+            else:  # sea
+                pygame.draw.circle(image, detail, p(middle, 110), round(48 * scale))
+                for row in range(3):
+                    wave = [p(x, 165 + row * 40 + 9 * math.sin(x / 26 + row * 2))
+                            for x in range(0, round(width) + 8, 8)]
+                    tone = [int(a + (b - a) * (row + 1) / 4) for a, b in zip(back, shadow)]
+                    pygame.draw.polygon(image, tone, [*wave, p(width, height), p(0, height)])
+            if height > 0:
+                pygame.draw.rect(image, shadow, (*p(0, height - 112), *p(width, 112)))
+        elif big:
+            if height > 0:
+                pygame.draw.rect(image, shadow, (*p(0, height - 112), *p(width, 112)))
+            pad = 24
+            ratio = min((width * .46) / art.get_width(), (height - 2 * pad) / art.get_height())
+            w, h = max(1, round(art.get_width() * ratio)), max(1, round(art.get_height() * ratio))
+            art_left = width - pad - w
+            fitted = pygame.transform.smoothscale(art, (max(1, round(w * scale)), max(1, round(h * scale))))
+            image.blit(fitted, p(art_left, (height - h) / 2))
+        else:
+            card_w, card_h = image.get_size()
+            ratio = max(card_w / art.get_width(), card_h / art.get_height())
+            w, h = max(card_w, round(art.get_width() * ratio)), max(card_h, round(art.get_height() * ratio))
+            fitted = pygame.transform.smoothscale(art, (w, h))
+            image.blit(fitted, ((card_w - w) // 2, (card_h - h) // 2))
+            if height > 0:
+                pygame.draw.rect(image, shadow, (*p(0, height - 112), *p(width, 112)))
         mask = pygame.Surface(image.get_size(), pygame.SRCALPHA)
         pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=round(10 * scale))
         image.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
         image = pygame.transform.smoothscale(image, (self.px(width), self.px(height)))
 
-        big = width > 500
         font = self.screen.font(max(10, self.px(52 if big else 27)), True)
-        room = self.px(width - (112 if big else 36))
+        room = self.px((max(60, art_left - 84) if art_left is not None else width - 112) if big else width - 36)
         lines = [self.fit(game.title, font, room)] if big else self.wrap(game.title, font, room)
         for row, line in enumerate(lines):
             words = font.render(line, True, (255, 255, 255))
