@@ -18,9 +18,9 @@ Bitiş: bütün testler ve `tests/smoke.sh` geçer, her ekran gerçek gamepad il
 
 ## Faz 2: SteamOS görünümü
 
-- [ ] Ana ekran taslağını göstermek ve kullanıcının beğenisini almak. Beğenilmeden kodlanmaz.
-- [ ] ES-DE teması mı, kendi menümüz mü: yan menü ve sağdan açılan hızlı ayarlar temayla yapılamıyorsa kullanıcıya sorulur
-- [ ] Seçilen yolla kodlamak, gamepad ve ayar ekranlarını aynı görünüme getirmek
+- [x] Ana ekran taslağını göstermek ve kullanıcının beğenisini almak. Beğenilmeden kodlanmaz.
+- [x] ES-DE teması mı, kendi menümüz mü: yan menü ve sağdan açılan hızlı ayarlar temayla yapılamıyorsa kullanıcıya sorulur. Karar: kendi menümüz (`oyun-ekran menu`); ES-DE yalnızca menü art arda çökerse açılır.
+- [x] Seçilen yolla kodlamak, gamepad ve ayar ekranlarını aynı görünüme getirmek
 
 Valve'ın logosu, simgesi, sesi ve yazı tipi kullanılmaz. Bitiş: kullanıcı görünümü televizyonda onaylar.
 

@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats tests/systems.bats
       - run: python3 tests/test_ekran.py
+      - run: python3 tests/test_menu.py
       - run: python3 tests/test_gamepad_bt.py > /dev/null
       - run: msgfmt --check-format -o /dev/null build/tr.po
       - if: always()

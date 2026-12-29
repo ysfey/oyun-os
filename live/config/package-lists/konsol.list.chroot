@@ -47,6 +47,7 @@ x11-xserver-utils
 openbox
 xterm
 fonts-dejavu-core
+fonts-inter
 python3-pygame
 python3-dbus
 python3-gi

@@ -11,7 +11,7 @@ check() { # check DESCRIPTION COMMAND...
 }
 
 # No -i: with Turkish rules it misses lines that have an "i" before the match.
-menu_runs() { pgrep -f 'es-de|oyun-ekran ilk'; }
+menu_runs() { pgrep -f 'es-de|oyun-ekran menu'; }
 no_failed_units() { [ -z "$(systemctl --failed --no-legend)" ]; }
 five_partitions() {
     local disk
@@ -36,7 +36,7 @@ used_mib() { free -m | awk '/^Mem:/ {print $3}'; }
 memory_ok() { [ "$(used_mib)" -lt 1536 ]; }
 no_desktop() { ! dpkg-query -W -f '${Package}\n' | grep -E '^(firefox-esr|chromium|gnome-shell|plasma-desktop|xfce4-session)$'; }
 
-check "the menu, or the first gamepad screen, is running" menu_runs
+check "the menu is running" menu_runs
 check "no service has failed" no_failed_units
 check "the stick has its five partitions" five_partitions
 check "saves are kept on the stick" saves_persist

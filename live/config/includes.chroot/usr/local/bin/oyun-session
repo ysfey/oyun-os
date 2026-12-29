@@ -1,10 +1,12 @@
 #!/bin/bash
-# X session of the console: runs ES-DE and restarts it if it crashes.
+# X session of the console: runs the menu and restarts it if it crashes.
+# When it keeps crashing, ES-DE takes its place, so games can still be started.
 set -euo pipefail
 
 # ES-DE runs "shutdown", which Debian keeps out of a normal user's PATH.
 export PATH="$PATH:/usr/sbin:/sbin"
 
+menu=${MENU_BIN:-oyun-ekran}
 esde=${ESDE_BIN:-/opt/es-de/AppRun}
 max_crashes=${MAX_RESTARTS:-5}
 delay=${RESTART_DELAY:-2}
@@ -22,13 +24,12 @@ if [ -n "${DISPLAY:-}" ]; then
     xset s off -dpms s noblank || true
     oyun-display picture >> "$log" 2>&1 || true
     oyun-display audio >> "$log" 2>&1 &
-    # Asks for a gamepad while none is connected. The menu opens in any case.
-    oyun-ekran ilk >> "$log" 2>&1 || true
 fi
 
 crashes=()
 while true; do
-    "$esde" >> "$log" 2>&1 && exit 0
+    # Asks for a gamepad first while none is connected.
+    "$menu" menu >> "$log" 2>&1 && exit 0
     now=$SECONDS
     crashes+=("$now")
     recent=()
@@ -39,6 +40,9 @@ while true; do
     if ((${#crashes[@]} >= max_crashes)); then break; fi
     sleep "$delay"
 done
+
+echo "the menu keeps crashing, starting ES-DE" >> "$log"
+"$esde" >> "$log" 2>&1 && exit 0
 
 message="Menü açılamadı. Ayrıntılar: $log"
 echo "$message"

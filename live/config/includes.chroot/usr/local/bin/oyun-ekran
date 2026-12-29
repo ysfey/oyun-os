@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Big screens that need nothing but a gamepad.
 
+  oyun-ekran menu      the console's menu: games and everything below
   oyun-ekran ilk       ask for a gamepad, only while none is connected
   oyun-ekran gamepad   add a wireless gamepad
   oyun-ekran wifi      connect to Wi-Fi
@@ -9,7 +10,6 @@
   oyun-ekran kapat     power off or restart
 """
 import os
-import re
 import subprocess
 import sys
 import threading
@@ -17,13 +17,24 @@ import time
 
 sys.path.insert(0, os.environ.get("OYUN_LIB", "/usr/local/lib/oyun-os"))
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+# Else the menu would stay minimized after a game, and ignore the gamepad.
+os.environ["SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS"] = "0"
+os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
+# The picture is drawn by the processor. Sending it through OpenGL only costs time.
+os.environ["SDL_FRAMEBUFFER_ACCELERATION"] = "0"
 import pygame  # noqa: E402
 from pygame._sdl2 import controller  # noqa: E402
 
+import durum  # noqa: E402
+import menu  # noqa: E402
+import oyunlar  # noqa: E402
 import wifi  # noqa: E402
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-BACK, TEXT, SOFT, MARK = (13, 13, 31), (255, 255, 255), (160, 160, 185), (70, 90, 220)
+FONTS = {  # the first one that is installed
+    False: ["/usr/share/fonts/opentype/inter/Inter-Medium.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
+    True: ["/usr/share/fonts/opentype/inter/Inter-Bold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"],
+}
+TEXT, SOFT, MARK, CARD, DARK = (238, 241, 246), (169, 180, 198), (59, 139, 234), (35, 42, 54), (13, 17, 23)
 GOOD, BAD = (110, 220, 130), (255, 150, 120)
 KEYS = {
     "abc": ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"],
@@ -72,19 +83,51 @@ class Keyboard:
         return False
 
 
+DIRECTIONS = ("up", "down", "left", "right")
+BUTTONS = {0: "ok", 1: "back", 2: "x", 3: "y", 4: "select", 5: "start", 6: "start", 9: "lb", 10: "rb",
+           11: "up", 12: "down", 13: "left", 14: "right"}
+
+
 class Screen:
     def __init__(self):
         pygame.init()
         pygame.mouse.set_visible(False)
-        self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        pygame.key.set_repeat(450, 100)
         pygame.display.set_caption("LOS")
-        self.width, self.height = self.window.get_size()
-        self.fonts = {}
+        self.resize(pygame.display.set_mode((0, 0), pygame.FULLSCREEN))
+        self.held, self.next = None, 0
+        self.exposed = True
         self.clock = pygame.time.Clock()
         self.pads = {}
         self.axis = None
         controller.init()
         self.find_pads()
+
+    def resize(self, window):
+        self.window = window
+        self.width, self.height = window.get_size()
+        self.fonts = {}
+        self.background = menu.background(self.width, self.height)
+
+    def font(self, pixels, bold=False):
+        if (pixels, bold) not in self.fonts:
+            path = next((path for path in FONTS[bold] if os.path.exists(path)), None)
+            self.fonts[pixels, bold] = pygame.font.Font(path, pixels)
+        return self.fonts[pixels, bold]
+
+    def hold(self, direction, now):
+        self.held, self.next = direction, now + .45
+
+    def release(self, direction=None):
+        if direction in (None, self.held):
+            self.held = None
+
+    def repeat(self, now):
+        """The held direction again, when its time has come."""
+        if self.held is None or now < self.next:
+            return None
+        self.next = now + .1
+        return self.held
 
     def find_pads(self):
         for index in range(pygame.joystick.get_count()):
@@ -93,19 +136,24 @@ class Screen:
             self.pads.setdefault(key, pad)
 
     def actions(self):
-        """What the player pressed: up down left right ok back x y start, or a typed character."""
+        """What the player pressed: a name from BUTTONS, or a typed character."""
         found = []
+        now = time.monotonic()
         for event in pygame.event.get():
-            kind = event.type
+            kind, before = event.type, len(found)
             if kind == pygame.QUIT:
                 found.append("back")
             elif kind == pygame.JOYDEVICEADDED:
                 self.find_pads()
             elif kind == pygame.JOYDEVICEREMOVED:
                 self.pads.pop(event.instance_id, None)
+                self.release()
+            elif kind in (pygame.WINDOWEXPOSED, pygame.WINDOWFOCUSGAINED):
+                self.exposed = True
             elif kind == pygame.CONTROLLERBUTTONDOWN:
-                found.append({0: "ok", 1: "back", 2: "x", 3: "y", 6: "start",
-                              11: "up", 12: "down", 13: "left", 14: "right"}.get(event.button))
+                found.append(BUTTONS.get(event.button))
+            elif kind == pygame.CONTROLLERBUTTONUP:
+                self.release(BUTTONS.get(event.button, ""))
             elif kind == pygame.CONTROLLERAXISMOTION and event.axis in (0, 1):
                 found.append(self.stick(event.axis, event.value / 32768))
             elif kind in (pygame.JOYBUTTONDOWN, pygame.JOYHATMOTION, pygame.JOYAXISMOTION):
@@ -115,30 +163,39 @@ class Screen:
                 if kind == pygame.JOYBUTTONDOWN:
                     found.append({0: "ok", 1: "back", 2: "x", 3: "y"}.get(event.button))
                 elif kind == pygame.JOYHATMOTION:
+                    self.release()
                     found.append({(0, 1): "up", (0, -1): "down", (-1, 0): "left", (1, 0): "right"}.get(event.value))
                 elif event.axis in (0, 1):
                     found.append(self.stick(event.axis, event.value))
             elif kind == pygame.KEYDOWN:
                 known = {pygame.K_UP: "up", pygame.K_DOWN: "down", pygame.K_LEFT: "left", pygame.K_RIGHT: "right",
                          pygame.K_RETURN: "ok", pygame.K_KP_ENTER: "ok", pygame.K_ESCAPE: "back",
-                         pygame.K_BACKSPACE: "x"}.get(event.key)
+                         pygame.K_BACKSPACE: "x", pygame.K_TAB: "select", pygame.K_HOME: "start",
+                         pygame.K_PAGEUP: "lb", pygame.K_PAGEDOWN: "rb"}.get(event.key)
                 found.append(known or ("key:" + event.unicode if event.unicode.isprintable() and event.unicode else None))
-        return [action for action in found if action]
+            # At once, because the release may already be next. The keyboard repeats by itself.
+            if found[before:] and found[-1] in DIRECTIONS and kind != pygame.KEYDOWN:
+                self.hold(found[-1], now)
+        found = [action for action in found if action]
+        if not found:
+            found = [action for action in [self.repeat(now)] if action]
+        return found
 
     def stick(self, axis, value):
         """One action for each push of the stick."""
         if abs(value) < 0.35 and self.axis == axis:
             self.axis = None
+            self.release()
         elif abs(value) > 0.7 and self.axis is None:
             self.axis = axis
             return (("left", "right"), ("up", "down"))[axis][value > 0]
         return None
 
-    def text(self, text, y, size=5, color=TEXT, x=None):
+    def text(self, text, y, size=5, color=TEXT, x=None, bold=False):
         """Draws centered text, or from x. Sizes and positions are percent of the screen."""
         pixels = max(12, int(self.height * size / 100))
         while True:
-            font = self.fonts.setdefault(pixels, pygame.font.Font(FONT, pixels))
+            font = self.font(pixels, bold)
             if font.size(text)[0] <= self.width * 0.92 or pixels <= 12:
                 break
             pixels -= 2
@@ -147,9 +204,12 @@ class Screen:
         self.window.blit(image, (left, int(self.height * y / 100)))
 
     def page(self, title, hint=""):
-        self.window.fill(BACK)
-        self.text(title, 8, 8)
-        self.text(hint, 90, 4, SOFT)
+        self.window.blit(self.background, (0, 0))
+        self.text(title, 8, 6.5, TEXT, bold=True)
+        if hint:
+            bar = pygame.Rect(0, int(self.height * .922), self.width, self.height)
+            pygame.draw.rect(self.window, menu.FOOT, bar)
+            self.text(hint, 94.2, 2.7, TEXT)
 
     def show(self):
         pygame.display.flip()
@@ -171,9 +231,9 @@ class Screen:
             for line, text in enumerate(choices[first:first + 7]):
                 y = 24 + line * 9
                 if first + line == mark:
-                    pygame.draw.rect(self.window, MARK, (int(self.width * .12), int(self.height * (y - 1) / 100),
+                    pygame.draw.rect(self.window, TEXT, (int(self.width * .12), int(self.height * (y - 1) / 100),
                                                          int(self.width * .76), int(self.height * .08)), border_radius=12)
-                self.text(text[:44], y, 4.6, TEXT, 15)
+                self.text(text[:44], y + .4, 4, DARK if first + line == mark else SOFT, 15)
             self.show()
 
     def message(self, title, lines, color=TEXT, seconds=None):
@@ -225,9 +285,9 @@ class Screen:
                     box = pygame.Rect(int(self.width * (10 + column * step + .4) / 100), int(self.height * (36 + row * 10) / 100),
                                       int(self.width * (step - .8) / 100), int(self.height * .085))
                     marked = (row, column) == (board.row, board.column)
-                    pygame.draw.rect(self.window, MARK if marked else (35, 35, 62), box, border_radius=10)
+                    pygame.draw.rect(self.window, TEXT if marked else CARD, box, border_radius=10)
                     size = max(12, int(self.height * .045))
-                    image = self.fonts.setdefault(size, pygame.font.Font(FONT, size)).render(key, True, TEXT)
+                    image = self.font(size).render(key, True, DARK if marked else TEXT)
                     self.window.blit(image, image.get_rect(center=box.center))
             self.show()
 
@@ -341,28 +401,23 @@ def games_page(screen):
 
 
 def sound_page(screen):
-    sink = ["pactl", "set-sink-volume", "@DEFAULT_SINK@"]
-    found = subprocess.run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], capture_output=True, text=True, check=False)
-    level = re.search(r"(\d+)%", found.stdout)
-    if found.returncode != 0 or not level:
+    level = durum.volume()
+    if level is None:
         screen.message("Ses", ["Ses çıkışı bulunamadı."], BAD)
         return
-    level = min(100, int(level[1]))
     while True:
         for action in screen.actions():
             if action in ("ok", "back", "start"):
                 return
-            new = {"left": level - 5, "right": level + 5, "down": level - 5, "up": level + 5}.get(action, level)
-            new = max(0, min(100, new))
+            new = max(0, min(100, level + {"left": -5, "right": 5, "down": -5, "up": 5}.get(action, 0)))
             if new != level:
-                level = new
-                subprocess.run(sink + [f"{level}%"], capture_output=True, text=True, check=False)
+                level = durum.set_volume(new)
         screen.page("Ses", "Sol / Sağ: Değiştir     A: Tamam")
-        screen.text(f"%{level}", 32, 12)
-        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6), int(screen.height * .05))
-        pygame.draw.rect(screen.window, (35, 35, 62), bar, border_radius=12)
+        screen.text(f"%{level}", 32, 12, bold=True)
+        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6), int(screen.height * .03))
+        pygame.draw.rect(screen.window, CARD, bar, border_radius=bar.height)
         bar.width = bar.width * level // 100
-        pygame.draw.rect(screen.window, MARK, bar, border_radius=12)
+        pygame.draw.rect(screen.window, MARK, bar, border_radius=bar.height)
         screen.show()
 
 
@@ -372,7 +427,15 @@ def power_page(screen):
         subprocess.run(["systemctl", ("poweroff", "reboot")[chosen]], check=False)
 
 
+def menu_page(screen):
+    gamepad(screen, True)
+    library = oyunlar.Library("/media/oyunlar/ROMs", os.path.expanduser("~/.local/share/oyun-os/oyunlar.json"),
+                              "/etc/skel/ES-DE/custom_systems/es_systems.xml")
+    menu.Menu(screen, library, PAGES).run()
+
+
 PAGES = {
+    "menu": menu_page,
     "ilk": lambda screen: gamepad(screen, True),
     "gamepad": lambda screen: gamepad(screen, False),
     "wifi": wifi_page,

@@ -1,48 +1,57 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016 # the fake ES-DE expands these itself
+# shellcheck disable=SC2016 # the fake programs expand these themselves
 
 setup() {
     session="$BATS_TEST_DIRNAME/../live/config/includes.chroot/usr/local/bin/oyun-session"
     export HOME="$BATS_TEST_TMPDIR"
     export RESTART_DELAY=0
     unset DISPLAY
-    export ESDE_BIN="$BATS_TEST_TMPDIR/es-de"
+    export MENU_BIN="$BATS_TEST_TMPDIR/menu" ESDE_BIN="$BATS_TEST_TMPDIR/es-de"
     export RUNS="$BATS_TEST_TMPDIR/runs"
+    fake "$ESDE_BIN" 'exit 1'
 }
 
-fake_esde() {
-    printf '#!/bin/bash\necho run >> "$RUNS"\n%s\n' "$1" > "$ESDE_BIN"
-    chmod +x "$ESDE_BIN"
+fake() {
+    printf '#!/bin/bash\necho "%s $*" >> "$RUNS"\n%s\n' "$(basename "$1")" "$2" > "$1"
+    chmod +x "$1"
 }
 
-@test "restarts ES-DE after a crash" {
-    fake_esde '[ "$(wc -l < "$RUNS")" -ge 2 ]'
+@test "restarts the menu after a crash" {
+    fake "$MENU_BIN" '[ "$(wc -l < "$RUNS")" -ge 2 ]'
     run bash "$session"
     [ "$status" -eq 0 ]
-    [ "$(wc -l < "$RUNS")" -eq 2 ]
+    [ "$(xargs < "$RUNS")" = "menu menu menu menu" ]
 }
 
-@test "gives up with a visible message after 5 crashes in 60 seconds" {
-    fake_esde 'exit 1'
+@test "opens ES-DE when the menu crashes 5 times in 60 seconds" {
+    fake "$MENU_BIN" 'exit 1'
+    fake "$ESDE_BIN" 'exit 0'
+    run bash "$session"
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^menu' "$RUNS")" -eq 5 ]
+    [ "$(tail -n 1 "$RUNS" | xargs)" = es-de ]
+}
+
+@test "gives up with a visible message when ES-DE fails too" {
+    fake "$MENU_BIN" 'exit 1'
     run bash "$session"
     [ "$status" -eq 1 ]
-    [ "$(wc -l < "$RUNS")" -eq 5 ]
     [[ "$output" == *"$HOME/.local/state/oyun-session.log"* ]]
 }
 
-@test "keeps ES-DE output in the log" {
-    fake_esde 'echo "bozuk ayar" >&2; [ "$(wc -l < "$RUNS")" -ge 2 ]'
+@test "keeps the menu's output in the log" {
+    fake "$MENU_BIN" 'echo "bozuk ayar" >&2; [ "$(wc -l < "$RUNS")" -ge 2 ]'
     run bash "$session"
     grep -q "bozuk ayar" "$HOME/.local/state/oyun-session.log"
 }
 
-@test "ES-DE can find the shutdown command" {
-    fake_esde 'case ":$PATH:" in *:/usr/sbin:*) exit 0 ;; *) exit 1 ;; esac'
+@test "the menu can find the shutdown command" {
+    fake "$MENU_BIN" 'case ":$PATH:" in *:/usr/sbin:*) exit 0 ;; *) exit 1 ;; esac'
     PATH=/usr/local/bin:/usr/bin:/bin run bash "$session"
     [ "$status" -eq 0 ]
 }
 
-@test "the menu offers power off and reboot" {
+@test "ES-DE offers power off and reboot" {
     grep -q 'name="ShowQuitMenu" value="true"' \
         "$BATS_TEST_DIRNAME/../live/config/includes.chroot/etc/skel/ES-DE/settings/es_settings.xml"
 }

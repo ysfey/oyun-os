@@ -34,10 +34,10 @@ setup() {
 
 @test "the menu still starts without the game partition" {
     printf '#!/bin/bash\nexit 1\n' > "$BATS_TEST_TMPDIR/oyun-klasor"
-    printf '#!/bin/bash\ntouch "%s/acildi"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/es-de"
-    chmod +x "$BATS_TEST_TMPDIR"/{oyun-klasor,es-de}
+    printf '#!/bin/bash\ntouch "%s/acildi"\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/menu"
+    chmod +x "$BATS_TEST_TMPDIR"/{oyun-klasor,menu}
     unset DISPLAY
-    PATH="$BATS_TEST_TMPDIR:$PATH" ESDE_BIN="$BATS_TEST_TMPDIR/es-de" run bash "$root/usr/local/bin/oyun-session"
+    PATH="$BATS_TEST_TMPDIR:$PATH" MENU_BIN="$BATS_TEST_TMPDIR/menu" run bash "$root/usr/local/bin/oyun-session"
     [ "$status" -eq 0 ]
     [ -e "$BATS_TEST_TMPDIR/acildi" ]
 }
@@ -54,6 +54,14 @@ setup() {
     done
 }
 
+@test "RetroArch knows its cores, else it silently keeps no progress" {
+    grep -qx 'libretro_info_path = "/usr/share/libretro/info"' "$retroarch"
+    grep -qx 'libretro_directory = "/usr/lib/x86_64-linux-gnu/libretro"' "$retroarch"
+    # Without the fonts in here, ı, ş and ğ turn into question marks.
+    grep -qx 'assets_directory = "/usr/share/libretro/assets"' "$retroarch"
+    grep -qx libretro-core-info "$BATS_TEST_DIRNAME/../live/config/package-lists/konsol.list.chroot"
+}
+
 @test "every settings entry opens a known tool" {
     for entry in "$root"/usr/local/share/oyun-os/ayarlar/*.ayar; do
         run bash "$root/usr/local/bin/oyun-ayar" --check "$entry"
@@ -66,20 +74,6 @@ setup() {
 @test "the settings need no keyboard and no terminal" {
     run grep -lE 'xterm|nmtui|read -r' "$root/usr/local/bin/oyun-ayar" "$root/usr/local/bin/oyun-ekran"
     [ -z "$output" ]
-}
-
-@test "the session asks for a gamepad before the menu" {
-    for tool in openbox xset oyun-display oyun-klasor; do
-        printf '#!/bin/bash\n' > "$BATS_TEST_TMPDIR/$tool"
-    done
-    for tool in oyun-ekran es-de; do
-        printf '#!/bin/bash\necho "%s $*" >> "%s/sira"\n' "$tool" "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/$tool"
-    done
-    chmod +x "$BATS_TEST_TMPDIR"/{openbox,xset,oyun-display,oyun-klasor,oyun-ekran,es-de}
-    DISPLAY=:9 PATH="$BATS_TEST_TMPDIR:$PATH" ESDE_BIN="$BATS_TEST_TMPDIR/es-de" \
-        run bash "$root/usr/local/bin/oyun-session"
-    [ "$status" -eq 0 ]
-    [ "$(xargs < "$BATS_TEST_TMPDIR/sira")" = "oyun-ekran ilk es-de" ]
 }
 
 @test "the first-start message is a picture, because start screens lose their fonts" {
