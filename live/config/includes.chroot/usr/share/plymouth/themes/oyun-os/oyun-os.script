@@ -11,12 +11,18 @@ name.sprite = Sprite(name.image);
 name.sprite.SetX(Window.GetWidth() / 2 - name.image.GetWidth() / 2);
 name.sprite.SetY(Window.GetHeight() / 2 + 16);
 
+// The only message is oyun-disk's, at the first start. It is a picture that is
+// loaded now: fonts are out of reach once the real system has taken over.
+message.image = Image("hazirlik.png");
+if (message.image.GetWidth() > Window.GetWidth() * 0.9) {
+    scale = Window.GetWidth() * 0.9 / message.image.GetWidth();
+    message.image = message.image.Scale(message.image.GetWidth() * scale, message.image.GetHeight() * scale);
+}
 message.sprite = Sprite();
 
 fun show_message(text) {
-    message.image = Image.Text(text, 1, 1, 1, 1, "DejaVu Sans 28");
     message.sprite.SetImage(message.image);
     message.sprite.SetX(Window.GetWidth() / 2 - message.image.GetWidth() / 2);
-    message.sprite.SetY(Window.GetHeight() * 0.8);
+    message.sprite.SetY(Window.GetHeight() * 0.75);
 }
 Plymouth.SetDisplayMessageFunction(show_message);

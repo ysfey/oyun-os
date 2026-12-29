@@ -8,3 +8,4 @@
 <string name="RandomEntryButton" value="disabled" />
 <string name="ThemeVariant" value="simpleTextlistWithoutVideos" />
 <string name="UIMode" value="kiosk" />
+<string name="ApplicationUpdaterFrequency" value="never" />

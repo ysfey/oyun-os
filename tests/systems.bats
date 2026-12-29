@@ -81,3 +81,11 @@ setup() {
     [ "$status" -eq 0 ]
     [ "$(xargs < "$BATS_TEST_TMPDIR/sira")" = "oyun-ekran ilk es-de" ]
 }
+
+@test "the first-start message is a picture, because start screens lose their fonts" {
+    theme="$root/usr/share/plymouth/themes/oyun-os"
+    [ "$(head -c 4 "$theme/hazirlik.png" | tail -c 3)" = PNG ]
+    grep -q 'Image("hazirlik.png")' "$theme/oyun-os.script"
+    # Text that is drawn when the message arrives would show empty boxes.
+    ! sed -n '/^fun show_message/,/^}/p' "$theme/oyun-os.script" | grep 'Image.Text'
+}

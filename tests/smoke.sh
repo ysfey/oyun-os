@@ -10,7 +10,8 @@ check() { # check DESCRIPTION COMMAND...
     if "$@" > /dev/null 2>&1; then echo "ok   $text"; else echo "FAIL $text"; failed=1; fi
 }
 
-menu_runs() { pgrep -fi 'es-de|oyun-ekran ilk'; }
+# No -i: with Turkish rules it misses lines that have an "i" before the match.
+menu_runs() { pgrep -f 'es-de|oyun-ekran ilk'; }
 no_failed_units() { [ -z "$(systemctl --failed --no-legend)" ]; }
 five_partitions() {
     local disk
