@@ -39,7 +39,7 @@ device() {
 
 machine() { printf '%s\n' "$@" | jq -s '{blockdevices: .}' > "$BATS_TEST_TMPDIR/lsblk.json"; }
 
-system_parts() { part "${1}1" 1 OYUNOS-EFI 0 0.25; part "${1}2" 2 OYUNOS-A 0.25 2.5; }
+system_parts() { part "${1}1" 1 LOS-EFI 0 0.25; part "${1}2" 2 LOS-A 0.25 2.5; }
 
 internal() { device /dev/sda disk 120 "$(part /dev/sda1 1 "Basic data partition" 0 100)"; }
 
@@ -55,7 +55,7 @@ plan() {
     [ ! -e "$BATS_TEST_TMPDIR/writes" ]
 }
 
-full_plan=$'disk /dev/sdb\ncreate 3 OYUNOS-B\ncreate 4 persistence\ncreate 5 OYUNLAR'
+full_plan=$'disk /dev/sdb\ncreate 3 LOS-B\ncreate 4 persistence\ncreate 5 OYUNLAR'
 
 @test "selects only the live medium disk and ignores internal disks" {
     machine "$(internal)" "$(stick)" "$(device /dev/nvme0n1 disk 500 "$(part /dev/nvme0n1p1 1 EFI 0 1)")"
@@ -63,7 +63,7 @@ full_plan=$'disk /dev/sdb\ncreate 3 OYUNOS-B\ncreate 4 persistence\ncreate 5 OYU
     [ "$output" = "$full_plan" ]
 }
 
-@test "ignores a second USB drive, even another Oyun OS stick" {
+@test "ignores a second USB drive, even another Loser OS stick" {
     mapfile -t other < <(system_parts /dev/sdc)
     machine "$(device /dev/sdc disk 28 "${other[@]}")" "$(stick)"
     plan
@@ -107,19 +107,19 @@ full_plan=$'disk /dev/sdb\ncreate 3 OYUNOS-B\ncreate 4 persistence\ncreate 5 OYU
 }
 
 @test "does not touch a finished disk" {
-    machine "$(stick "$(part /dev/sdb3 3 OYUNOS-B 3 2.5)" "$(part /dev/sdb4 4 persistence 6 6)" "$(part /dev/sdb5 5 OYUNLAR 12 15)")"
+    machine "$(stick "$(part /dev/sdb3 3 LOS-B 3 2.5)" "$(part /dev/sdb4 4 persistence 6 6)" "$(part /dev/sdb5 5 OYUNLAR 12 15)")"
     plan
     [ -z "$output" ]
 }
 
 @test "creates only the missing partitions after an interrupted run" {
-    machine "$(stick "$(part /dev/sdb3 3 OYUNOS-B 3 2.5)")"
+    machine "$(stick "$(part /dev/sdb3 3 LOS-B 3 2.5)")"
     plan
     [ "$output" = $'disk /dev/sdb\ncreate 4 persistence\ncreate 5 OYUNLAR' ]
 }
 
 @test "formats a partition whose formatting was interrupted" {
-    machine "$(stick "$(part /dev/sdb3 3 OYUNOS-B 3 2.5)" "$(part /dev/sdb4 4 yeni-persistence 6 6)")"
+    machine "$(stick "$(part /dev/sdb3 3 LOS-B 3 2.5)" "$(part /dev/sdb4 4 yeni-persistence 6 6)")"
     plan
     [ "$output" = $'disk /dev/sdb\nformat 4 persistence\ncreate 5 OYUNLAR' ]
 }

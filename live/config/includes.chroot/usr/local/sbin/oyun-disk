@@ -12,7 +12,7 @@ mib=$((1024 * 1024))
 games=/media/oyunlar
 
 # Label, partition number and smallest size in MiB. The last one takes the rest.
-wanted=("OYUNOS-B 3 2560" "persistence 4 6144" "OYUNLAR 5 3584")
+wanted=("LOS-B 3 2560" "persistence 4 6144" "OYUNLAR 5 3584")
 
 skip() {
     echo "oyun-disk: $*; nothing changed" >&2
@@ -39,11 +39,11 @@ plan() {
     disk=$(live_disk)
     [ -n "$disk" ] || skip "the live medium was not found"
     [ "$(jq -r .type <<< "$disk")" = disk ] || skip "the live medium is not a writable disk"
-    if [ -z "$(number_of "$disk" OYUNOS-EFI)" ] || [ -z "$(number_of "$disk" OYUNOS-A)" ]; then
-        skip "the live medium has no Oyun OS system partitions"
+    if [ -z "$(number_of "$disk" LOS-EFI)" ] || [ -z "$(number_of "$disk" LOS-A)" ]; then
+        skip "the live medium has no Loser OS system partitions"
     fi
     unknown=$(jq -r '.children[].partlabel // "(unnamed)"' <<< "$disk" |
-        grep -vxE 'OYUNOS-EFI|OYUNOS-A|(yeni-)?(OYUNOS-B|persistence|OYUNLAR)' || true)
+        grep -vxE 'LOS-EFI|LOS-A|(yeni-)?(LOS-B|persistence|OYUNLAR)' || true)
     [ -z "$unknown" ] || skip "unknown partition: $unknown"
 
     for entry in "${wanted[@]}"; do
@@ -109,7 +109,7 @@ apply() {
             type=8300
             size=0
             case $label in
-                OYUNOS-B) size=+2560M ;;
+                LOS-B) size=+2560M ;;
                 persistence) size=+6144M ;;
                 OYUNLAR) type=0700 ;;
             esac

@@ -22,10 +22,10 @@ mount_partition() {
     mount -o "ro,loop,offset=$((start * 512)),sizelimit=$((size * 512))" "$IMG" "$mnt"
 }
 
-@test "image has a valid GPT with OYUNOS-EFI and OYUNOS-A" {
+@test "image has a valid GPT with LOS-EFI and LOS-A" {
     run sgdisk --verify "$IMG"
     [[ "$output" == *"No problems found"* ]]
-    [ "$(sfdisk --json "$IMG" | jq -c '[.partitiontable.partitions[].name]')" = '["OYUNOS-EFI","OYUNOS-A"]' ]
+    [ "$(sfdisk --json "$IMG" | jq -c '[.partitiontable.partitions[].name]')" = '["LOS-EFI","LOS-A"]' ]
     [ "$(sfdisk --json "$IMG" | jq -r '.partitiontable.partitions[0].type')" = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B" ]
     [ "$(partitions "$IMG" '.partitiontable.partitions[0].size')" -eq $((256 * 2048)) ]
     [ "$(partitions "$IMG" '.partitiontable.partitions[1].size')" -eq $((2560 * 2048)) ]
@@ -125,4 +125,10 @@ mount_partition() {
     umount "$root"
     rmdir "$root"
     [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
+@test "the console is called LOS" {
+    mount_partition 1
+    grep -q '^menuentry "Loser OS"' "$mnt/live/slot.cfg"
+    grep -q ' hostname=los ' "$mnt/live/slot.cfg"
 }

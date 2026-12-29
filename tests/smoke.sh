@@ -15,7 +15,7 @@ no_failed_units() { [ -z "$(systemctl --failed --no-legend)" ]; }
 five_partitions() {
     local disk
     disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/live/medium)")
-    [ "$(lsblk -nro PARTLABEL "/dev/$disk" | grep -v '^$' | xargs)" = "OYUNOS-EFI OYUNOS-A OYUNOS-B persistence OYUNLAR" ]
+    [ "$(lsblk -nro PARTLABEL "/dev/$disk" | grep -v '^$' | xargs)" = "LOS-EFI LOS-A LOS-B persistence OYUNLAR" ]
 }
 saves_persist() { findmnt -rno TARGET | grep -q '^/run/live/persistence/'; }
 only_own_disk() {

@@ -9,8 +9,8 @@ setup() {
     bin="$tmp/bin"
     mkdir -p "$bin" "$tmp/mnt"
     truncate -s 28G "$tmp/disk.img"
-    sgdisk --new=1:1M:+256M --change-name=1:OYUNOS-EFI \
-        --new=2:0:+2560M --change-name=2:OYUNOS-A "$tmp/disk.img" > /dev/null
+    sgdisk --new=1:1M:+256M --change-name=1:LOS-EFI \
+        --new=2:0:+2560M --change-name=2:LOS-A "$tmp/disk.img" > /dev/null
     loop=$(losetup --find --show --partscan "$tmp/disk.img")
 
     # The real tools run; only the live medium and the restart are pretended.
@@ -55,7 +55,7 @@ label() { blkid -p -s LABEL -o value "${loop}p$1"; }
 @test "creates, formats and names every partition, then restarts" {
     before=$(sha256sum < "${loop}p1")
     bash "$root/usr/local/sbin/oyun-disk" apply
-    [ "$(names)" = "OYUNOS-EFI OYUNOS-A OYUNOS-B persistence OYUNLAR" ]
+    [ "$(names)" = "LOS-EFI LOS-A LOS-B persistence OYUNLAR" ]
     [ "$(blkid -p -s TYPE -o value "${loop}p5")" = exfat ]
     mount -o ro "${loop}p4" "$tmp/mnt"
     grep -q '^/home union$' "$tmp/mnt/persistence.conf"
@@ -87,6 +87,6 @@ label() { blkid -p -s LABEL -o value "${loop}p$1"; }
     run bash "$root/usr/local/sbin/oyun-disk" apply
     echo "$output"
     [ "$status" -ne 0 ]
-    [ "$(names)" = "OYUNOS-EFI OYUNOS-A OYUNOS-B yeni-persistence" ]
+    [ "$(names)" = "LOS-EFI LOS-A LOS-B yeni-persistence" ]
     [ -z "$(label 4)" ]
 }

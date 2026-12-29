@@ -17,6 +17,6 @@ lb config noauto \
     --firmware-binary false \
     --chroot-squashfs-compression-type zstd \
     --chroot-squashfs-compression-level 6 \
-    --iso-volume OYUNOS \
-    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=oyunos locales=tr_TR.UTF-8 keyboard-layouts=tr timezone=Europe/Istanbul" \
+    --iso-volume LOS \
+    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=los locales=tr_TR.UTF-8 keyboard-layouts=tr timezone=Europe/Istanbul" \
     "$@"

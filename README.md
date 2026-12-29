@@ -1,6 +1,6 @@
-# Oyun OS
+# LOS (Loser OS)
 
-Eski bir laptopu, televizyona bağlanan ve gamepad ile kullanılan oyun konsoluna çeviren Debian tabanlı sistem. "Oyun OS" geçici addır.
+Eski bir laptopu, televizyona bağlanan ve gamepad ile kullanılan oyun konsoluna çeviren Debian tabanlı sistem.
 
 **Durum:** Geliştirme aşamasında. İmajlar yalnızca test içindir ve geliştiricinin yerel ağdan SSH ile girebilmesi için onun açık anahtarını içerir. Kendi cihazınıza kurmayın; kendi anahtarınızla (`SSH_PUBKEY` depo değişkeni) veya anahtarsız derleyin.
 
