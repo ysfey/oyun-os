@@ -87,5 +87,6 @@ setup() {
     [ "$(head -c 4 "$theme/hazirlik.png" | tail -c 3)" = PNG ]
     grep -q 'Image("hazirlik.png")' "$theme/oyun-os.script"
     # Text that is drawn when the message arrives would show empty boxes.
-    ! sed -n '/^fun show_message/,/^}/p' "$theme/oyun-os.script" | grep 'Image.Text'
+    run sed -n '/^fun show_message/,/^}/p' "$theme/oyun-os.script"
+    [[ "$output" == *SetImage* && "$output" != *Image.Text* ]]
 }
