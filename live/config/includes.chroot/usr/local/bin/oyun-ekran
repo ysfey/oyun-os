@@ -9,6 +9,7 @@
   oyun-ekran goruntu   television or laptop screen
   oyun-ekran oyun      add games, from a phone or with the stick
   oyun-ekran yedek     back up or restore game saves
+  oyun-ekran kapak     download game cover art
   oyun-ekran kur       install or update LOS inside the computer
   oyun-ekran kapat     power off or restart
 """
@@ -31,6 +32,7 @@ from pygame._sdl2 import controller  # noqa: E402
 
 import durum  # noqa: E402
 import gonder  # noqa: E402
+import kapak  # noqa: E402
 import kurulum  # noqa: E402
 import menu  # noqa: E402
 import oyunlar  # noqa: E402
@@ -642,6 +644,63 @@ def backup_page(screen):
             screen.message("Kayıt yedeği", ["Kayıtlar geri yüklendi.", f"{count} dosya yüklendi."], GOOD)
 
 
+def confirm_covers(screen):
+    """Explains what is sent before any network request is made."""
+    mark, choices = 0, ["İndir", "Vazgeç"]
+    while True:
+        for action in screen.actions():
+            if action in ("up", "down"):
+                mark = 1 - mark
+            elif action in ("ok", "start"):
+                return mark == 0
+            elif action == "back":
+                return False
+        screen.page("Kapak resimleri", "A: Seç     B: Geri")
+        screen.text("Oyun dosyalarının adları thumbnails.libretro.com adresine gönderilir.", 24, 4, SOFT)
+        screen.text("Var olan kapakların üstüne yazılmaz.", 32, 4, SOFT)
+        for line, text in enumerate(choices):
+            y = 48 + line * 10
+            if line == mark:
+                pygame.draw.rect(screen.window, TEXT, (int(screen.width * .12), int(screen.height * (y - 1) / 100),
+                                                       int(screen.width * .76), int(screen.height * .08)),
+                                 border_radius=12)
+            screen.text(text, y + .4, 4, DARK if line == mark else SOFT, 15)
+        screen.show()
+
+
+def cover_page(screen, partition="/media/oyunlar", systems=SYSTEMS, open_url=None):
+    games = oyunlar.Library(os.path.join(partition, "ROMs"), os.devnull, systems).games
+    if not games:
+        screen.message("Kapak resimleri", ["Henüz oyun yok."])
+        return
+    if gonder.address() is None:
+        screen.message("Kapak resimleri", ["İnternet bağlantısı yok.", "Önce Wi-Fi'ye bağlan."], BAD)
+        return
+    if not confirm_covers(screen):
+        return
+    job = kapak.Job(games, partition, open_url)
+    while job.running():
+        for action in screen.actions():
+            if action == "back":
+                job.stop()
+        screen.page("Kapak resimleri", "Durduruluyor..." if job.stopping else "B: Durdur")
+        screen.text(f"%{job.percent}", 32, 12, bold=True)
+        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6),
+                          int(screen.height * .03))
+        pygame.draw.rect(screen.window, CARD, bar, border_radius=bar.height)
+        bar.width = bar.width * job.percent // 100
+        pygame.draw.rect(screen.window, MARK, bar, border_radius=bar.height)
+        screen.text(f"{job.done}/{job.total}   {job.text}"[:48], 65, 4.6, SOFT)
+        screen.show()
+    lines = [f"İndirilen: {job.downloaded}", f"Bulunamayan: {job.missing}", f"Zaten olan: {job.existing}"]
+    if job.problem:
+        screen.message("Kapak resimleri", [job.problem, *lines], BAD)
+    elif job.cancelled:
+        screen.message("İndirme durduruldu", lines)
+    else:
+        screen.message("Kapak resimleri tamam", lines, GOOD if job.downloaded else TEXT)
+
+
 def power_page(screen):
     chosen = screen.choose("Kapat", ["Kapat", "Yeniden başlat", "Vazgeç"])
     if chosen in (0, 1):
@@ -664,6 +723,7 @@ PAGES = {
     "goruntu": display_page,
     "oyun": games_page,
     "yedek": backup_page,
+    "kapak": cover_page,
     "kur": install_page,
     "kapat": power_page,
 }

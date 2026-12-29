@@ -23,6 +23,7 @@ mesa-vulkan-drivers
 libgl1-mesa-dri
 systemd-zram-generator
 systemd-timesyncd
+ca-certificates
 rtkit
 exfatprogs
 gdisk
