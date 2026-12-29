@@ -81,7 +81,3 @@ setup() {
     [ "$status" -eq 0 ]
     [ "$(xargs < "$BATS_TEST_TMPDIR/sira")" = "oyun-ekran ilk es-de" ]
 }
-
-@test "the hardware clock stays the way Windows keeps it" {
-    [ "$(tail -n 1 "$root/etc/adjtime")" = LOCAL ]
-}

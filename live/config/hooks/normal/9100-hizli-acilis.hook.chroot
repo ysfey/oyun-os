@@ -1,10 +1,14 @@
 #!/bin/sh
 # Settles language, time zone and keyboard in the image. live-config would do it
-# again at every start, which took half a minute.
+# again at every start, which took half a minute. Runs late: live-build has its
+# own hooks that reset the locale (1020) and remove adjtime (8000).
 set -e
 
 echo 'tr_TR.UTF-8 UTF-8' > /etc/locale.gen
 locale-gen
+# The laptop's Windows keeps the hardware clock in local time.
+printf '0.0 0 0.0\n0\nLOCAL\n' > /etc/adjtime
+
 echo 'LANG=tr_TR.UTF-8' > /etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Istanbul /etc/localtime
 echo 'Europe/Istanbul' > /etc/timezone
