@@ -25,6 +25,21 @@ class GamepadKind(unittest.TestCase):
             self.assertFalse(gamepad_bt.is_gamepad(other), other)
 
 
+class NoBluetoothService(unittest.TestCase):
+    def test_never_waits_for_a_service_that_does_not_run(self):
+        # Asking for org.bluez would start it, which blocks for 25 seconds without an adapter.
+        class Bus:
+            def name_has_owner(self, _name):
+                return False
+
+            def get_object(self, *_names):
+                raise AssertionError("waited for BlueZ")
+        pairing = gamepad_bt.Pairing(Bus())
+        pairing.step(0)
+        self.assertEqual(pairing.state, "yok")
+        pairing.stop()
+
+
 class PairingTest(dbusmock.DBusTestCase):
     @classmethod
     def setUpClass(cls):

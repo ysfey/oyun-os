@@ -136,6 +136,12 @@ class Pairing:
     # --- Search --------------------------------------------------------------
     def step(self, now):
         """Looks for a gamepad and starts connecting it. `now` is in seconds."""
+        if not self.bus.name_has_owner(BLUEZ):
+            # Calling it would try to start it, which blocks the screen for 25 s
+            # on a computer without Bluetooth.
+            self.adapter = None
+            self.state = "yok"
+            return
         if self.adapter is None:
             self.start()
             return
