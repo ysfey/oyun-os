@@ -7,4 +7,24 @@ Eski bir laptopu, televizyona bağlanan ve gamepad ile kullanılan oyun konsolun
 - Tasarım: `docs/superpowers/specs/`
 - Derleme: GitHub Actions, `.github/workflows/imaj.yml`
 
+- Donanım denemesi: `docs/lenovo-test.md`
+
+## Derleme
+
+`asama-1` dalına gönderilen değişiklikler GitHub Actions'ta derlenir ve denetlenir. Biten imajı indirip doğrulamak için `bash build/get-image.sh ÇALIŞMA_NO`, VirtualBox'ta açmak için `build/test-vm.ps1 -Fresh` kullanın.
+
+## Oyun kopyalama
+
+USB'yi başka bir bilgisayara takın. `OYUNLAR` bölümü Windows'ta da açılır. Oyunları `ROMs` içinde konsolun klasörüne, BIOS dosyalarını `BIOS` klasörüne koyun. Windows diğer bölümler için "biçimlendir" derse kabul etmeyin.
+
+## SSH ile bağlanma
+
+Yalnızca yerel ağdan ve imaja konan anahtarla girilir, parola kabul edilmez: `ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ`. Çalışan bir konsolu denetlemek için:
+
+    ssh -i ANAHTAR oyuncu@KONSOL_ADRESİ 'bash -s' < tests/smoke.sh
+
+## İmajı yeniden yazmadan önce
+
+İmajı USB'ye yazmak **bütün kayıtları ve oyunları siler**. Önce `OYUNLAR` bölümünü ve konsoldaki `/home/oyuncu` klasörünü yedekleyin. Aynı imajdan yazılmış iki USB'yi aynı anda takmayın.
+
 Oyun ve BIOS dosyaları bu depoda ve imajlarda bulunmaz.

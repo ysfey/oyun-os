@@ -1,0 +1,29 @@
+# Lenovo 80TV deneme listesi
+
+Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
+
+**Açılış**
+- [ ] HDMI kablosu ve gamepad takılı. USB takılı, laptop kapalı.
+- [ ] Laptopu açarken F12'ye basın, listeden USB'yi seçin. Liste gelmezse BIOS'ta (F2) "Boot Mode" UEFI olmalı.
+- [ ] İlk açılışta konsol USB'yi hazırlar ve kendini yeniden başlatır. Bu sırada fişi çekmeyin. Gerekirse F12 ile yine USB'yi seçin.
+- [ ] Menü televizyonda geliyor.
+
+**Televizyon**
+- [ ] Görüntü 1080p ve ses televizyondan geliyor.
+- [ ] HDMI'yi çıkarınca görüntü laptopa, takınca televizyona geçiyor.
+- [ ] Kapağı kapatınca oyun durmuyor.
+
+**Bağlantılar**
+- [ ] Ayarlar > Wi-Fi ile ev ağına bağlanıyor (parola için klavye gerekir). Yeniden açınca kendisi bağlanıyor.
+- [ ] Wi-Fi üzerinden SSH ile girilebiliyor.
+- [ ] Bluetooth gamepad eşleşiyor.
+- [ ] İki gamepad aynı oyunda çalışıyor.
+
+**Oyun**
+- [ ] NES, SNES, Mega Drive, GBA ve PS1 oyunu açılıyor. PS1 için BIOS dosyası gerekebilir.
+- [ ] Select + Start oyundan menüye dönüyor.
+- [ ] 30 dakika oyunda yavaşlama yok. Sıcaklık (`cat /sys/class/thermal/thermal_zone*/temp`, binde bir derece): ____
+
+**Dayanıklılık**
+- [ ] Oyunda kaydedip çıktıktan sonra güç düğmesine uzun basarak kapatın. Açılışta kayıt yerinde.
+- [ ] USB'yi çıkarınca Windows eskisi gibi açılıyor.
