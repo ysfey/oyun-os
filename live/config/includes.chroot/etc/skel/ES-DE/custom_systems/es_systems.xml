@@ -55,6 +55,6 @@
         <extension>.ayar</extension>
         <command>/usr/local/bin/oyun-ayar %ROM%</command>
         <platform>ignore</platform>
-        <theme>tools</theme>
+        <theme>ayarlar</theme>
     </system>
 </systemList>

@@ -1,3 +1,10 @@
 <?xml version="1.0"?>
 <bool name="ShowQuitMenu" value="true" />
+<bool name="ScreensaverControls" value="false" />
+<bool name="ShowHelpPrompts" value="true" />
+<string name="ApplicationLanguage" value="sv_SE" />
+<string name="ThemeLanguage" value="en_US" />
 <string name="ROMDirectory" value="/media/oyunlar/ROMs" />
+<string name="RandomEntryButton" value="disabled" />
+<string name="ThemeVariant" value="simpleTextlistWithoutVideos" />
+<string name="UIMode" value="kiosk" />

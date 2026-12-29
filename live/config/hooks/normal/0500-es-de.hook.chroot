@@ -16,4 +16,16 @@ if ldd "$(readlink -f es-de/AppRun)" | grep "not found"; then
     exit 1
 fi
 
+# ES-DE has no Turkish. It gets ours in the place of Swedish, and it only shows
+# a language the system has a locale for. locale-gen would remove one from the
+# archive at boot, so this one is a folder.
+menu=/usr/local/share/oyun-os/menu
+share=/opt/es-de/usr/share/es-de
+test -s "$share/resources/locale/sv_SE/LC_MESSAGES/sv_SE.mo"
+cp "$menu/tr.mo" "$share/resources/locale/sv_SE/LC_MESSAGES/sv_SE.mo"
+localedef --no-archive -i tr_TR -f UTF-8 sv_SE.UTF-8
+theme="$share/themes/linear-es-de"
+test -s "$theme/system/systemart/tools.webp"
+cp "$menu/ayarlar.webp" "$theme/system/systemart/ayarlar.webp"
+
 plymouth-set-default-theme oyun-os

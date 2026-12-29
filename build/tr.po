@@ -1,0 +1,404 @@
+# Turkish for the parts of ES-DE that the console shows. ES-DE has no Turkish.
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading systems..."
+msgstr "Yükleniyor..."
+
+msgid "Searching for games..."
+msgstr "Oyunlar aranıyor..."
+
+msgid "Reloading..."
+msgstr "Yenileniyor..."
+
+msgid "MAIN MENU"
+msgstr "MENÜ"
+
+msgid "SOUND SETTINGS"
+msgstr "SES AYARLARI"
+
+msgid "SYSTEM VOLUME"
+msgstr "SES"
+
+msgid "NAVIGATION SOUNDS VOLUME"
+msgstr "MENÜ SESİ"
+
+msgid "VIDEO PLAYER VOLUME"
+msgstr "VİDEO SESİ"
+
+msgid "ENABLE NAVIGATION SOUNDS"
+msgstr "MENÜ SESLERİ"
+
+msgid "PLAY AUDIO FOR SCREENSAVER VIDEOS"
+msgstr "EKRAN KORUYUCU VİDEO SESİ"
+
+msgid "PLAY AUDIO FOR MEDIA VIEWER VIDEOS"
+msgstr "GÖRÜNTÜLEYİCİ VİDEO SESİ"
+
+msgid "QUIT"
+msgstr "KAPAT"
+
+msgid "QUIT ES-DE"
+msgstr "MENÜYÜ YENİDEN BAŞLAT"
+
+msgid "REBOOT SYSTEM"
+msgstr "KONSOLU YENİDEN BAŞLAT"
+
+msgid "POWER OFF SYSTEM"
+msgstr "KONSOLU KAPAT"
+
+msgid "SUSPEND SYSTEM"
+msgstr "UYKUYA AL"
+
+msgid "REALLY QUIT?"
+msgstr "MENÜ YENİDEN BAŞLASIN MI?"
+
+msgid "REALLY REBOOT?"
+msgstr "KONSOL YENİDEN BAŞLASIN MI?"
+
+msgid "REALLY POWER OFF?"
+msgstr "KONSOL KAPANSIN MI?"
+
+msgid "REALLY SUSPEND?"
+msgstr "KONSOL UYUSUN MU?"
+
+msgid "YES"
+msgstr "EVET"
+
+msgid "NO"
+msgstr "HAYIR"
+
+msgid "OK"
+msgstr "TAMAM"
+
+msgid "BACK"
+msgstr "GERİ"
+
+msgid "CANCEL"
+msgstr "VAZGEÇ"
+
+msgid "CLOSE"
+msgstr "KAPAT"
+
+msgid "SAVE"
+msgstr "KAYDET"
+
+msgid "APPLY"
+msgstr "UYGULA"
+
+msgid "DELETE"
+msgstr "SİL"
+
+msgid "CLEAR"
+msgstr "TEMİZLE"
+
+msgid "LOAD"
+msgstr "YÜKLE"
+
+msgid "PROCEED"
+msgstr "DEVAM"
+
+msgid "RETRY"
+msgstr "YENİDEN DENE"
+
+msgid "SPACE"
+msgstr "BOŞLUK"
+
+msgid "SEARCH"
+msgstr "ARA"
+
+msgid "GAMELIST OPTIONS"
+msgstr "OYUN LİSTESİ"
+
+msgid "JUMP TO..."
+msgstr "HARFE GİT..."
+
+msgid "SORT GAMES BY"
+msgstr "SIRALA"
+
+msgid "FILTER GAMELIST"
+msgstr "OYUNLARI SÜZ"
+
+msgid "GAME NAME"
+msgstr "OYUN ADI"
+
+msgid "RESET ALL FILTERS"
+msgstr "SÜZGEÇLERİ KALDIR"
+
+msgid "NOTHING TO FILTER"
+msgstr "SÜZECEK BİR ŞEY YOK"
+
+msgid "FAVORITES"
+msgstr "FAVORİLER"
+
+msgid "FAVORITE"
+msgstr "FAVORİ"
+
+msgid "No Entries Found"
+msgstr "Oyun yok"
+
+msgid "THIS SYSTEM HAS NO GAMES"
+msgstr "BU KONSOLDA OYUN YOK"
+
+msgid "This collection is empty"
+msgstr "Bu liste boş"
+
+msgid "NO GAMES FOUND"
+msgstr "OYUN BULUNAMADI"
+
+msgid "LAUNCHING GAME"
+msgstr "OYUN AÇILIYOR"
+
+msgid "LAUNCHING GAME '%s'"
+msgstr "OYUN AÇILIYOR: '%s'"
+
+msgid "ERROR LAUNCHING GAME '%s' (ERROR CODE %i)"
+msgstr "OYUN AÇILAMADI: '%s' (HATA %i)"
+
+msgid "ADDED INPUT DEVICE '%s'"
+msgstr "GAMEPAD BAĞLANDI: '%s'"
+
+msgid "REMOVED INPUT DEVICE '%s'"
+msgstr "GAMEPAD AYRILDI: '%s'"
+
+msgid "ADDED '%s' TO '%s'"
+msgstr "'%s', '%s' LİSTESİNE EKLENDİ"
+
+msgid "REMOVED '%s' FROM '%s'"
+msgstr "'%s', '%s' LİSTESİNDEN ÇIKARILDI"
+
+msgid "WELCOME"
+msgstr "HOŞ GELDİN"
+
+msgid "NO GAMEPADS DETECTED"
+msgstr "GAMEPAD BULUNAMADI"
+
+msgid "HOLD ANY BUTTON 1 SECOND TO SKIP"
+msgstr "GEÇMEK İÇİN BİR DÜĞMEYİ 1 SANİYE TUT"
+
+msgid "NONE"
+msgstr "YOK"
+
+msgid "UNKNOWN"
+msgstr "BİLİNMİYOR"
+
+msgid "menu"
+msgstr "menü"
+
+msgid "select"
+msgstr "seç"
+
+msgid "choose"
+msgstr "gez"
+
+msgid "back"
+msgstr "geri"
+
+msgid "back (cancel)"
+msgstr "geri"
+
+msgid "close"
+msgstr "kapat"
+
+msgid "close menu"
+msgstr "menüyü kapat"
+
+msgid "close (cancel)"
+msgstr "vazgeç"
+
+msgid "close (apply)"
+msgstr "uygula"
+
+msgid "done (close)"
+msgstr "tamam"
+
+msgid "cancel"
+msgstr "vazgeç"
+
+msgid "apply"
+msgstr "uygula"
+
+msgid "accept result"
+msgstr "kabul et"
+
+msgid "screensaver"
+msgstr "ekran koruyucu"
+
+msgid "options"
+msgstr "seçenekler"
+
+msgid "random"
+msgstr "rastgele"
+
+msgid "system"
+msgstr "konsol"
+
+msgid "favorites"
+msgstr "favori"
+
+msgid "change value"
+msgstr "değiştir"
+
+msgid "ok"
+msgstr "tamam"
+
+msgid "delete"
+msgstr "sil"
+
+msgid "space"
+msgstr "boşluk"
+
+msgid "shift"
+msgstr "büyük harf"
+
+msgid "move cursor"
+msgstr "imleç"
+
+msgid "clear file"
+msgstr "temizle"
+
+msgid "launch"
+msgstr "oyna"
+
+msgid "enter"
+msgstr "gir"
+
+msgid "view"
+msgstr "görüntüle"
+
+msgid "toggle favorite"
+msgstr "favori"
+
+msgid "jump to game"
+msgstr "oyuna git"
+
+msgid "game media"
+msgstr "resimler"
+
+msgid "pdf manual"
+msgstr "kılavuz"
+
+msgid "all games"
+msgstr "bütün oyunlar"
+
+msgid "last played"
+msgstr "son oynananlar"
+
+msgid "name, ascending"
+msgstr "ad, A'dan Z'ye"
+
+msgid "name, descending"
+msgstr "ad, Z'den A'ya"
+
+msgctxt "theme"
+msgid "all"
+msgstr "hepsi"
+
+msgctxt "theme"
+msgid "all games"
+msgstr "bütün oyunlar"
+
+msgctxt "theme"
+msgid "collections"
+msgstr "listeler"
+
+msgctxt "theme"
+msgid "favorites"
+msgstr "favoriler"
+
+msgctxt "theme"
+msgid "last played"
+msgstr "son oynananlar"
+
+msgctxt "theme"
+msgid "never"
+msgstr "hiç"
+
+msgctxt "theme"
+msgid "no"
+msgstr "hayır"
+
+msgctxt "theme"
+msgid "recent"
+msgstr "son"
+
+msgctxt "theme"
+msgid "unknown"
+msgstr "bilinmiyor"
+
+msgctxt "theme"
+msgid "yes"
+msgstr "evet"
+
+msgctxt "theme"
+msgid "%i game"
+msgid_plural "%i games"
+msgstr[0] "%i öğe"
+msgstr[1] "%i öğe"
+
+msgctxt "theme"
+msgid "%i favorite"
+msgid_plural "%i favorites"
+msgstr[0] "%i favori"
+msgstr[1] "%i favori"
+
+msgctxt "theme"
+msgid "(%i favorite)"
+msgid_plural "(%i favorites)"
+msgstr[0] "(%i favori)"
+msgstr[1] "(%i favori)"
+
+msgctxt "theme"
+msgid "%i second ago"
+msgid_plural "%i seconds ago"
+msgstr[0] "%i saniye önce"
+msgstr[1] "%i saniye önce"
+
+msgctxt "theme"
+msgid "%i minute ago"
+msgid_plural "%i minutes ago"
+msgstr[0] "%i dakika önce"
+msgstr[1] "%i dakika önce"
+
+msgctxt "theme"
+msgid "%i hour ago"
+msgid_plural "%i hours ago"
+msgstr[0] "%i saat önce"
+msgstr[1] "%i saat önce"
+
+msgctxt "theme"
+msgid "%i day ago"
+msgid_plural "%i days ago"
+msgstr[0] "%i gün önce"
+msgstr[1] "%i gün önce"
+
+msgctxt "theme"
+msgid "%i hour"
+msgid_plural "%i hours"
+msgstr[0] "%i saat"
+msgstr[1] "%i saat"
+
+msgctxt "theme"
+msgid "%i minute"
+msgid_plural "%i minutes"
+msgstr[0] "%i dakika"
+msgstr[1] "%i dakika"
+
+msgid "%i GAMEPAD DETECTED"
+msgid_plural "%i GAMEPADS DETECTED"
+msgstr[0] "%i GAMEPAD BAĞLI"
+msgstr[1] "%i GAMEPAD BAĞLI"
+
+msgid "GAME"
+msgid_plural "GAMES"
+msgstr[0] "OYUN"
+msgstr[1] "OYUN"
+
+msgid "view media"
+msgstr "resimler"
+
+msgid "enter folder"
+msgstr "klasöre gir"

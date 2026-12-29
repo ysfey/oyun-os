@@ -132,3 +132,20 @@ mount_partition() {
     grep -q '^menuentry "Loser OS"' "$mnt/live/slot.cfg"
     grep -q ' hostname=los ' "$mnt/live/slot.cfg"
 }
+
+@test "the menu is Turkish and the gamepad screens can start" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(for path in usr/lib/locale/sv_SE.utf8 usr/lib/python3/dist-packages/pygame \
+        usr/lib/python3/dist-packages/dbus usr/lib/python3/dist-packages/gi \
+        usr/share/fonts/truetype/dejavu/DejaVuSans.ttf usr/local/lib/oyun-os/gamepad_bt.py; do
+        [ -e "$root/$path" ] || echo "$path"
+    done
+    [ -x "$root/usr/local/bin/oyun-ekran" ] || echo oyun-ekran
+    cmp "$root/usr/local/share/oyun-os/menu/tr.mo" \
+        "$root/opt/AppDir/usr/share/es-de/resources/locale/sv_SE/LC_MESSAGES/sv_SE.mo" >&2 || echo tr.mo)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}

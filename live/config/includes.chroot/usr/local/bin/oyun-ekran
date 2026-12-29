@@ -1,0 +1,354 @@
+#!/usr/bin/python3
+"""Big screens that need nothing but a gamepad.
+
+  oyun-ekran ilk       ask for a gamepad, only while none is connected
+  oyun-ekran gamepad   add a wireless gamepad
+  oyun-ekran wifi      connect to Wi-Fi
+  oyun-ekran oyun      how to add games
+  oyun-ekran kapat     power off or restart
+"""
+import os
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.environ.get("OYUN_LIB", "/usr/local/lib/oyun-os"))
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+import pygame  # noqa: E402
+from pygame._sdl2 import controller  # noqa: E402
+
+import wifi  # noqa: E402
+
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+BACK, TEXT, SOFT, MARK = (13, 13, 31), (255, 255, 255), (160, 160, 185), (70, 90, 220)
+GOOD, BAD = (110, 220, 130), (255, 150, 120)
+KEYS = {
+    "abc": ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"],
+    "ABC": ["1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM._@"],
+    "#+=": ["!?#$%&*+=/", "()[]{}<>|\\", "'\":;,^~`-_", "€£.@123456"],
+}
+NEXT = {"abc": "ABC", "ABC": "#+=", "#+=": "abc"}
+SPECIAL = ["Harfler", "Boşluk", "Sil", "Bağlan"]
+
+
+class Keyboard:
+    """On-screen keyboard: four rows of ten keys and one row of commands."""
+
+    def __init__(self):
+        self.text, self.page, self.row, self.column = "", "abc", 1, 0
+
+    def move(self, action):
+        if action in ("up", "down"):
+            old = self.row
+            self.row = (self.row + (1 if action == "down" else -1)) % 5
+            if self.row == 4:
+                self.column = self.column * len(SPECIAL) // 10
+            elif old == 4:
+                self.column = self.column * 10 // len(SPECIAL)
+        else:
+            width = len(SPECIAL) if self.row == 4 else 10
+            self.column = (self.column + (1 if action == "right" else -1)) % width
+
+    def press(self):
+        """Presses the marked key. True when the text is complete."""
+        if self.row < 4:
+            self.text += KEYS[self.page][self.row][self.column]
+        elif self.column == 0:
+            self.page = NEXT[self.page]
+        elif self.column == 1:
+            self.text += " "
+        elif self.column == 2:
+            self.text = self.text[:-1]
+        else:
+            return True
+        return False
+
+
+class Screen:
+    def __init__(self):
+        pygame.init()
+        pygame.mouse.set_visible(False)
+        self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        pygame.display.set_caption("LOS")
+        self.width, self.height = self.window.get_size()
+        self.fonts = {}
+        self.clock = pygame.time.Clock()
+        self.pads = {}
+        self.axis = None
+        controller.init()
+        self.find_pads()
+
+    def find_pads(self):
+        for index in range(pygame.joystick.get_count()):
+            pad = controller.Controller(index) if controller.is_controller(index) else pygame.joystick.Joystick(index)
+            key = pad.as_joystick().get_instance_id() if controller.is_controller(index) else pad.get_instance_id()
+            self.pads.setdefault(key, pad)
+
+    def actions(self):
+        """What the player pressed: up down left right ok back x y start, or a typed character."""
+        found = []
+        for event in pygame.event.get():
+            kind = event.type
+            if kind == pygame.QUIT:
+                found.append("back")
+            elif kind == pygame.JOYDEVICEADDED:
+                self.find_pads()
+            elif kind == pygame.JOYDEVICEREMOVED:
+                self.pads.pop(event.instance_id, None)
+            elif kind == pygame.CONTROLLERBUTTONDOWN:
+                found.append({0: "ok", 1: "back", 2: "x", 3: "y", 6: "start",
+                              11: "up", 12: "down", 13: "left", 14: "right"}.get(event.button))
+            elif kind == pygame.CONTROLLERAXISMOTION and event.axis in (0, 1):
+                found.append(self.stick(event.axis, event.value / 32768))
+            elif kind in (pygame.JOYBUTTONDOWN, pygame.JOYHATMOTION, pygame.JOYAXISMOTION):
+                # Only gamepads SDL does not know; the others send the events above.
+                if isinstance(self.pads.get(event.instance_id), controller.Controller):
+                    continue
+                if kind == pygame.JOYBUTTONDOWN:
+                    found.append({0: "ok", 1: "back", 2: "x", 3: "y"}.get(event.button))
+                elif kind == pygame.JOYHATMOTION:
+                    found.append({(0, 1): "up", (0, -1): "down", (-1, 0): "left", (1, 0): "right"}.get(event.value))
+                elif event.axis in (0, 1):
+                    found.append(self.stick(event.axis, event.value))
+            elif kind == pygame.KEYDOWN:
+                known = {pygame.K_UP: "up", pygame.K_DOWN: "down", pygame.K_LEFT: "left", pygame.K_RIGHT: "right",
+                         pygame.K_RETURN: "ok", pygame.K_KP_ENTER: "ok", pygame.K_ESCAPE: "back",
+                         pygame.K_BACKSPACE: "x"}.get(event.key)
+                found.append(known or ("key:" + event.unicode if event.unicode.isprintable() and event.unicode else None))
+        return [action for action in found if action]
+
+    def stick(self, axis, value):
+        """One action for each push of the stick."""
+        if abs(value) < 0.35 and self.axis == axis:
+            self.axis = None
+        elif abs(value) > 0.7 and self.axis is None:
+            self.axis = axis
+            return (("left", "right"), ("up", "down"))[axis][value > 0]
+        return None
+
+    def text(self, text, y, size=5, color=TEXT, x=None):
+        """Draws centered text, or from x. Sizes and positions are percent of the screen."""
+        pixels = max(12, int(self.height * size / 100))
+        while True:
+            font = self.fonts.setdefault(pixels, pygame.font.Font(FONT, pixels))
+            if font.size(text)[0] <= self.width * 0.92 or pixels <= 12:
+                break
+            pixels -= 2
+        image = font.render(text, True, color)
+        left = (self.width - image.get_width()) // 2 if x is None else int(self.width * x / 100)
+        self.window.blit(image, (left, int(self.height * y / 100)))
+
+    def page(self, title, hint=""):
+        self.window.fill(BACK)
+        self.text(title, 8, 8)
+        self.text(hint, 90, 4, SOFT)
+
+    def show(self):
+        pygame.display.flip()
+        self.clock.tick(30)
+
+    def choose(self, title, choices, hint="A: Seç     B: Geri"):
+        """Returns the number of the chosen line, or None."""
+        mark = 0
+        while True:
+            for action in self.actions():
+                if action in ("up", "down"):
+                    mark = (mark + (1 if action == "down" else -1)) % len(choices)
+                elif action in ("ok", "start"):
+                    return mark
+                elif action == "back":
+                    return None
+            self.page(title, hint)
+            first = max(0, min(mark - 3, len(choices) - 7))
+            for line, text in enumerate(choices[first:first + 7]):
+                y = 24 + line * 9
+                if first + line == mark:
+                    pygame.draw.rect(self.window, MARK, (int(self.width * .12), int(self.height * (y - 1) / 100),
+                                                         int(self.width * .76), int(self.height * .08)), border_radius=12)
+                self.text(text[:44], y, 4.6, TEXT, 15)
+            self.show()
+
+    def message(self, title, lines, color=TEXT, seconds=None):
+        """Shows text until a button is pressed or the time is over."""
+        end = time.monotonic() + seconds if seconds else None
+        while end is None or time.monotonic() < end:
+            if any(a in ("ok", "back", "start") for a in self.actions()):
+                return
+            self.page(title, "" if seconds else "A: Tamam")
+            for number, line in enumerate(lines):
+                self.text(line, 28 + number * 9, 4.6, color)
+            self.show()
+
+    def wait(self, title, work):
+        """Runs slow work while the screen stays alive."""
+        result = []
+        thread = threading.Thread(target=lambda: result.append(work()), daemon=True)
+        thread.start()
+        while thread.is_alive():
+            self.actions()
+            self.page(title)
+            self.text("Bekle" + "." * (int(time.monotonic() * 2) % 4), 45, 6, SOFT)
+            self.show()
+        return result[0] if result else None
+
+    def type_text(self, title):
+        board = Keyboard()
+        while True:
+            for action in self.actions():
+                if action == "back":
+                    return None
+                if action == "start" or (action == "ok" and board.press()):
+                    if board.text:
+                        return board.text
+                elif action in ("up", "down", "left", "right"):
+                    board.move(action)
+                elif action == "x":
+                    board.text = board.text[:-1]
+                elif action == "y":
+                    board.page = NEXT[board.page]
+                elif action.startswith("key:"):
+                    board.text += action[4:]
+            self.page(title, "A: Yaz    X: Sil    Y: Büyük harf / işaret    START: Bağlan    B: Geri")
+            self.text((board.text or "…")[-34:], 22, 6)
+            for row in range(5):
+                keys = SPECIAL if row == 4 else KEYS[board.page][row]
+                step = 80 / len(keys)
+                for column, key in enumerate(keys):
+                    box = pygame.Rect(int(self.width * (10 + column * step + .4) / 100), int(self.height * (36 + row * 10) / 100),
+                                      int(self.width * (step - .8) / 100), int(self.height * .085))
+                    marked = (row, column) == (board.row, board.column)
+                    pygame.draw.rect(self.window, MARK if marked else (35, 35, 62), box, border_radius=10)
+                    size = max(12, int(self.height * .045))
+                    image = self.fonts.setdefault(size, pygame.font.Font(FONT, size)).render(key, True, TEXT)
+                    self.window.blit(image, image.get_rect(center=box.center))
+            self.show()
+
+
+def gamepad(screen, first):
+    """Adds wireless gamepads. With `first`, ends as soon as one gamepad works."""
+    if first and screen.pads:
+        return
+    import dbus
+    import dbus.mainloop.glib
+    from gi.repository import GLib
+
+    import gamepad_bt
+
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    pairing = None
+    context = GLib.MainContext.default()
+    before = len(screen.pads)
+    done = checked = None
+    try:
+        while True:
+            now = time.monotonic()
+            for action in screen.actions():
+                # Enter on a keyboard also leaves the first screen.
+                if action == "back" or (first and action == "ok"):
+                    return
+            if checked is None or now - checked > 1:
+                checked = now
+                try:
+                    pairing = pairing or gamepad_bt.Pairing(dbus.SystemBus())
+                    pairing.step(now)
+                except dbus.DBusException as error:
+                    print("bluetooth:", error, flush=True)
+            while context.iteration(False):
+                pass
+            if len(screen.pads) > before and done is None:
+                done = now
+            if len(screen.pads) < before:
+                before = len(screen.pads)
+            state = pairing.state if pairing else "yok"
+            name = pairing.name if pairing else ""
+            screen.page("Gamepad'ini bağla" if first else "Kablosuz gamepad ekle", "" if first else "B: Geri")
+            if done is not None:
+                screen.text("Gamepad hazır!", 42, 9, GOOD)
+                screen.show()
+                if now - done > 2:
+                    return
+                continue
+            if state == "yok":
+                screen.text("Kablosuz bağlantı bulunamadı.", 26, 5, BAD)
+                screen.text("Gamepad'i USB kablosuyla tak.", 36, 5)
+            else:
+                screen.text("Gamepad'i eşleştirme moduna al:", 24, 5)
+                screen.text("Xbox: üstteki küçük eşleştirme düğmesine basılı tut", 35, 4, SOFT)
+                screen.text("PlayStation: SHARE (CREATE) + PS düğmesine basılı tut", 42, 4, SOFT)
+                screen.text("Diğerleri: ışık hızlı yanıp sönene kadar eşleştirme düğmesi", 49, 4, SOFT)
+                line, color = {
+                    "ariyor": ("Aranıyor" + "." * (int(now * 2) % 4), TEXT),
+                    "baglaniyor": (f"{name} bağlanıyor...", TEXT),
+                    "baglandi": (f"{name} bağlandı, bir düğmeye bas", GOOD),
+                    "hata": (f"{name} bağlanamadı. Eşleştirme moduna yeniden al.", BAD),
+                }[state]
+                screen.text(line, 62, 6, color)
+                screen.text("USB kablosuyla da takabilirsin.", 76, 4, SOFT)
+                if first:
+                    screen.text("Daha önce eklediysen açma düğmesine basman yeter.", 82, 4, SOFT)
+            screen.show()
+    finally:
+        if pairing:
+            pairing.stop()
+
+
+def wifi_page(screen):
+    if not screen.wait("Wi-Fi", wifi.has_card):
+        screen.message("Wi-Fi", ["Wi-Fi kartı bulunamadı."], BAD)
+        return
+    while True:
+        networks = screen.wait("Ağlar aranıyor", wifi.scan) or []
+        names = [("✓ " if n["connected"] else "") + n["name"] + f"   %{n['signal']}" for n in networks]
+        chosen = screen.choose("Wi-Fi ağını seç", names + ["Yeniden ara"])
+        if chosen is None:
+            return
+        if chosen == len(networks):
+            continue
+        network = networks[chosen]
+        name = network["name"]
+        password = None
+        if network["locked"] and not wifi.saved(name):
+            password = screen.type_text(f"{name} parolası")
+            if password is None:
+                continue
+        problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password))
+        if problem and network["locked"] and password is None:
+            password = screen.type_text(f"{name} parolası")
+            if password is None:
+                continue
+            problem = screen.wait(f"{name} ağına bağlanıyor", lambda: wifi.connect(name, password))
+        if problem == "":
+            screen.message("Wi-Fi", [f"{name} ağına bağlandı.", "Bundan sonra kendiliğinden bağlanır."], GOOD)
+            return
+        screen.message("Wi-Fi", [problem or "Bağlanamadı."], BAD)
+
+
+def games_page(screen):
+    screen.message("Oyun nasıl eklenir?", [
+        "1. Konsolu kapat, USB'yi bilgisayara tak.",
+        "2. OYUNLAR sürücüsünü, sonra ROMs klasörünü aç.",
+        "3. Oyunu konsolunun klasörüne kopyala:",
+        "nes   snes   megadrive   gba   psx",
+        "4. USB'yi geri takıp konsolu aç.",
+    ])
+
+
+def power_page(screen):
+    chosen = screen.choose("Kapat", ["Kapat", "Yeniden başlat", "Vazgeç"])
+    if chosen in (0, 1):
+        subprocess.run(["systemctl", ("poweroff", "reboot")[chosen]], check=False)
+
+
+PAGES = {
+    "ilk": lambda screen: gamepad(screen, True),
+    "gamepad": lambda screen: gamepad(screen, False),
+    "wifi": wifi_page,
+    "oyun": games_page,
+    "kapat": power_page,
+}
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in PAGES:
+        sys.exit(__doc__)
+    PAGES[sys.argv[1]](Screen())

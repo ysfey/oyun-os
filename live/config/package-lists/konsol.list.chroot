@@ -45,6 +45,9 @@ x11-xserver-utils
 openbox
 xterm
 fonts-dejavu-core
+python3-pygame
+python3-dbus
+python3-gi
 plymouth
 plymouth-label
 plymouth-themes

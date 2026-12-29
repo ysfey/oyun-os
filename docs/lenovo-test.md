@@ -14,9 +14,10 @@ Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
 - [ ] Kapağı kapatınca oyun durmuyor.
 
 **Bağlantılar**
-- [ ] Ayarlar > Wi-Fi ile ev ağına bağlanıyor (parola için klavye gerekir). Yeniden açınca kendisi bağlanıyor.
+- [ ] Ayarlar > "Wi-Fi'ye bağlan" ile ev ağına yalnızca gamepad kullanarak bağlanıyor. Yeniden açınca kendisi bağlanıyor.
 - [ ] Wi-Fi üzerinden SSH ile girilebiliyor.
-- [ ] Bluetooth gamepad eşleşiyor.
+- [ ] Hiç gamepad yokken açılışta "Gamepad'ini bağla" ekranı geliyor ve kablosuz gamepad kendiliğinden eşleşiyor.
+- [ ] Yeniden açınca aynı gamepad açma düğmesiyle bağlanıyor.
 - [ ] İki gamepad aynı oyunda çalışıyor.
 
 **Oyun**

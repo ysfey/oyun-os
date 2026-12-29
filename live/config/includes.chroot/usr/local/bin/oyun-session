@@ -22,6 +22,8 @@ if [ -n "${DISPLAY:-}" ]; then
     xset s off -dpms s noblank || true
     oyun-display picture >> "$log" 2>&1 || true
     oyun-display audio >> "$log" 2>&1 &
+    # Asks for a gamepad while none is connected. The menu opens in any case.
+    oyun-ekran ilk >> "$log" 2>&1 || true
 fi
 
 crashes=()

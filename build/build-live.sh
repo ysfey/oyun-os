@@ -12,13 +12,16 @@ apt-get update -q
 apt-get install -y -q --no-install-recommends \
     live-build bats shellcheck curl ca-certificates jq rsync xz-utils zstd \
     dosfstools mtools e2fsprogs exfatprogs gdisk fdisk parted grub-common cpio file \
-    openssh-server nftables 7zip git libxml2-utils
+    openssh-server nftables 7zip git libxml2-utils gettext \
+    python3-pygame python3-dbus python3-gi python3-dbusmock fonts-dejavu-core
 
 cd "$root"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
 bats tests/apply.bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
     tests/systems.bats
+python3 tests/test_ekran.py
+python3 tests/test_gamepad_bt.py > /dev/null
 
 # Build in a scratch copy so root-owned files never end up in the checkout.
 work=$(mktemp -d)
@@ -49,6 +52,9 @@ mkdir -p "$files/usr/share/libretro/autoconfig"
 cp -r "$downloads/autoconfig/udev" "$files/usr/share/libretro/autoconfig/"
 cp "$downloads/autoconfig/COPYING" "$files/usr/share/libretro/autoconfig/"
 rm -rf "$downloads"
+
+# Turkish texts for the menu.
+msgfmt --check-format -o "$files/usr/local/share/oyun-os/menu/tr.mo" "$root/build/tr.po"
 
 if [ -n "${SSH_PUBKEY:-}" ]; then
     mkdir -p "$files/etc/ssh"

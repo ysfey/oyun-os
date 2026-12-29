@@ -62,12 +62,21 @@ setup() {
     [ "$status" -ne 0 ]
 }
 
-@test "the Bluetooth tool returns to the menu without an adapter" {
-    [ ! -e /sys/class/bluetooth/hci0 ] || skip "this machine has a Bluetooth adapter"
-    printf '#!/bin/bash\nsleep 60\n' > "$BATS_TEST_TMPDIR/bluetoothctl"
-    chmod +x "$BATS_TEST_TMPDIR/bluetoothctl"
-    PATH="$BATS_TEST_TMPDIR:$PATH" run timeout 5 \
-        bash "$root/usr/local/bin/oyun-ayar" bluetooth < /dev/null
+@test "the settings need no keyboard and no terminal" {
+    run grep -lE 'xterm|nmtui|read -r' "$root/usr/local/bin/oyun-ayar" "$root/usr/local/bin/oyun-ekran"
+    [ -z "$output" ]
+}
+
+@test "the session asks for a gamepad before the menu" {
+    for tool in openbox xset oyun-display oyun-klasor; do
+        printf '#!/bin/bash\n' > "$BATS_TEST_TMPDIR/$tool"
+    done
+    for tool in oyun-ekran es-de; do
+        printf '#!/bin/bash\necho "%s $*" >> "%s/sira"\n' "$tool" "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/$tool"
+    done
+    chmod +x "$BATS_TEST_TMPDIR"/{openbox,xset,oyun-display,oyun-klasor,oyun-ekran,es-de}
+    DISPLAY=:9 PATH="$BATS_TEST_TMPDIR:$PATH" ESDE_BIN="$BATS_TEST_TMPDIR/es-de" \
+        run bash "$root/usr/local/bin/oyun-session"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Bluetooth bulunamadi"* ]]
+    [ "$(xargs < "$BATS_TEST_TMPDIR/sira")" = "oyun-ekran ilk es-de" ]
 }
