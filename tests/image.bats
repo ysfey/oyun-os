@@ -149,3 +149,35 @@ mount_partition() {
     rmdir "$root"
     [ -z "$missing" ] || { echo "missing: $missing"; false; }
 }
+
+@test "Xbox 360 mode gamepads, zram, clock and sound have what they need" {
+    mount_partition 1
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    missing=$(for name in xpad zram; do
+        find "$root/usr/lib/modules" -name "$name.ko*" | grep -q . || echo "$name"
+    done
+    for path in usr/lib/systemd/system-generators/zram-generator usr/libexec/rtkit-daemon \
+        etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service; do
+        [ -e "$root/$path" ] || [ -L "$root/$path" ] || echo "$path"
+    done)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$missing" ] || { echo "missing: $missing"; false; }
+}
+
+@test "language, time zone and keyboard are settled in the image" {
+    mount_partition 1
+    grep -rq 'nocomponents=locales,tzdata,keyboard-configuration' "$mnt"/boot "$mnt"/*.cfg 2> /dev/null ||
+        grep -rq --include='*.cfg' 'nocomponents=locales,tzdata,keyboard-configuration' "$mnt"
+    root=$(mktemp -d)
+    mount -o ro,loop "$mnt/live/filesystem.squashfs" "$root"
+    wrong=$([ "$(readlink "$root/etc/localtime")" = /usr/share/zoneinfo/Europe/Istanbul ] || echo localtime
+        grep -qx 'LANG=tr_TR.UTF-8' "$root/etc/default/locale" || echo locale
+        grep -qx 'XKBLAYOUT="tr"' "$root/etc/default/keyboard" || echo keyboard
+        LC_ALL=C grep -qa 'tr_TR.utf8' "$root/usr/lib/locale/locale-archive" || echo locale-archive
+        [ "$(tail -n 1 "$root/etc/adjtime")" = LOCAL ] || echo adjtime)
+    umount "$root"
+    rmdir "$root"
+    [ -z "$wrong" ] || { echo "wrong: $wrong"; false; }
+}

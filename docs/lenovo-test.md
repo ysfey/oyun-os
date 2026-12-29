@@ -16,6 +16,7 @@ Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
 **Bağlantılar**
 - [ ] Ayarlar > "Wi-Fi'ye bağlan" ile ev ağına yalnızca gamepad kullanarak bağlanıyor. Yeniden açınca kendisi bağlanıyor.
 - [ ] Wi-Fi üzerinden SSH ile girilebiliyor.
+- [ ] Alıcı takılı ve gamepad açıkken eşleştirme ekranı hiç gelmeden menü açılıyor.
 - [ ] Hiç gamepad yokken açılışta "Gamepad'ini bağla" ekranı geliyor ve kablosuz gamepad kendiliğinden eşleşiyor.
 - [ ] Yeniden açınca aynı gamepad açma düğmesiyle bağlanıyor.
 - [ ] İki gamepad aynı oyunda çalışıyor.
@@ -24,6 +25,12 @@ Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
 - [ ] NES, SNES, Mega Drive, GBA ve PS1 oyunu açılıyor. PS1 için BIOS dosyası gerekebilir.
 - [ ] Select + Start oyundan menüye dönüyor.
 - [ ] 30 dakika oyunda yavaşlama yok. Sıcaklık (`cat /sys/class/thermal/thermal_zone*/temp`, binde bir derece): ____
+
+**Ölçümler** (`ssh oyuncu@ADRES 'bash -s' < tests/olcum.sh`, bir kez menüde, bir kez oyunda)
+- [ ] Açılış süresi: ____
+- [ ] Menüde boş RAM: ____ ve zram etkin
+- [ ] Oyunda sıcaklık: ____
+- [ ] PS1 oyununda FPS (L3 + R3 > Settings > On-Screen Display > Display Framerate): ____
 
 **Dayanıklılık**
 - [ ] Oyunda kaydedip çıktıktan sonra güç düğmesine uzun basarak kapatın. Açılışta kayıt yerinde.

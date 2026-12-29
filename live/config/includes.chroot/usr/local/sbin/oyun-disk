@@ -100,6 +100,8 @@ apply() {
     [ -n "$steps" ] || return 0
     disk=$(sed -n 's/^disk //p' <<< "$steps")
 
+    plymouth display-message --text="LOS ilk kez hazırlanıyor. Kapatma, birazdan yeniden başlayacak." 2> /dev/null || true
+
     # The table was written for the image size, so its backup copy is mid-disk.
     sgdisk --move-second-header "$disk"
     while read -r action number label; do

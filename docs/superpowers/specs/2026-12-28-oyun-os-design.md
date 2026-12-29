@@ -1,6 +1,6 @@
-# Oyun OS: tasarım
+# LOS (Loser OS): tasarım
 
-Durum: onaylandı (28 Aralık 2026). Aynı gün ev ağından SSH ve güncellemeye hazır disk düzeni eklendi. "Oyun OS" geçici addır.
+Durum: onaylandı (28 Aralık 2026). Aynı gün ev ağından SSH ve güncellemeye hazır disk düzeni eklendi. 29 Aralık'ta sistemin adı LOS oldu ve hedef değişti: LOS, laptopun iç diskine kurulacak. Sıra [faz planında](../plans/2026-12-29-los-fazlar.md).
 
 ## Amaç
 
@@ -21,12 +21,15 @@ Kullanıcının kararları:
 - Cihaz televizyona bağlanacak.
 - Menü önce ES-DE olacak, sonra kendi menümüzle değişecek.
 - İlk sürüme yalnızca ev ağından ve anahtarla SSH ile girilebilecek.
+- LOS iç diske kurulacak, Windows silinecek. USB deneme ve kurulum aracıdır.
+- Kullanım klavye istemeyecek, gamepad kablosuz bağlanacak.
+- Görünüm SteamOS'un oyun modunu esas alacak.
 - Disk düzeni, ileride oyunları ve kayıtları silmeden güncellemeye uygun olacak.
 
 Önerilen ve onayla kesinleşecek kararlar:
 
 - Taban Debian kararlı sürümdür. Arch'ın sürekli güncellenmesi bir konsol için risklidir.
-- Sistem USB'den çalışır. Laptoptaki Windows'a ve iç diske yazılmaz.
+- USB'den açılan sistem iç diske yazmaz. Tek istisna, kullanıcının başlattığı ve ayrıca onayladığı kurulum sihirbazıdır.
 - Görüntü Intel HD 620 ile verilir. GeForce 920M kullanılmaz.
 - Oyun dosyaları ve BIOS dosyaları imaja konmaz. Kullanıcı kendi dosyalarını ekler.
 
@@ -57,9 +60,9 @@ USB'ye ISO değil, GPT disk imajı yazılır:
 
 | Bölüm | Boyut | İçerik |
 |---|---|---|
-| `OYUNOS-EFI` | 256 MiB, FAT32 | GRUB ve hangi sistemin açılacağı bilgisi |
-| `OYUNOS-A` | 2,5 GiB, ext4 | Birinci sistem |
-| `OYUNOS-B` | 2,5 GiB, ext4 | İkinci sistem, ilk sürümde boş |
+| `LOS-EFI` | 256 MiB, FAT32 | GRUB ve hangi sistemin açılacağı bilgisi |
+| `LOS-A` | 2,5 GiB, ext4 | Birinci sistem |
+| `LOS-B` | 2,5 GiB, ext4 | İkinci sistem, ilk sürümde boş |
 | `persistence` | 6 GiB, ext4 | Kayıtlar ve ayarlar |
 | `OYUNLAR` | Kalan alan (yaklaşık 17,6 GiB), exFAT | Oyunlar |
 
@@ -81,12 +84,12 @@ Godot ile ayrı bir proje olarak tasarlanır. ES-DE yedek menü olarak kalır. B
 - Yeni AAA oyunlar ve anti-cheat isteyen online oyunlar
 - Masaüstü ortamı ve web tarayıcısı
 - Aşama 1'de güncelleme sistemi ve otomatik geri dönüş
-- İç diske kurulum
+- Windows ile yan yana kurulum
 
 ## Başarısızlık sayılacaklar
 
 - Normal kullanımda klavye gerekmesi
-- Windows'un veya iç diskteki dosyaların zarar görmesi
+- Kurulum onaylanmadan Windows'un veya iç diskteki dosyaların zarar görmesi
 - Ani kapanmada oyun kayıtlarının sık sık bozulması
 - SSH'e parolayla, internetten veya anahtarsız girilebilmesi
 

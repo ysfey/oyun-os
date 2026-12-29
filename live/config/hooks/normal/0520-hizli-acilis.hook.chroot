@@ -1,0 +1,16 @@
+#!/bin/sh
+# Settles language, time zone and keyboard in the image. live-config would do it
+# again at every start, which took half a minute.
+set -e
+
+echo 'tr_TR.UTF-8 UTF-8' > /etc/locale.gen
+locale-gen
+echo 'LANG=tr_TR.UTF-8' > /etc/default/locale
+ln -sf /usr/share/zoneinfo/Europe/Istanbul /etc/localtime
+echo 'Europe/Istanbul' > /etc/timezone
+sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT="tr"/' /etc/default/keyboard
+grep -qx 'XKBLAYOUT="tr"' /etc/default/keyboard
+
+# The library cache is complete in the image, and nobody uses the text console.
+ldconfig
+systemctl mask ldconfig.service console-setup.service

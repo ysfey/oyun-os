@@ -3,6 +3,7 @@ set -e
 
 # persistence-storage=filesystem: otherwise live-boot mounts every partition of
 # every disk read-write, the internal Windows disk included, to look for files.
+# nocomponents: the hook 0520 has settled these in the image.
 # nouveau: the GeForce in the laptop is not used.
 lb config noauto \
     --distribution trixie \
@@ -18,5 +19,5 @@ lb config noauto \
     --chroot-squashfs-compression-type zstd \
     --chroot-squashfs-compression-level 6 \
     --iso-volume LOS \
-    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=los locales=tr_TR.UTF-8 keyboard-layouts=tr timezone=Europe/Istanbul" \
+    --bootappend-live "boot=live components persistence persistence-storage=filesystem noeject modprobe.blacklist=nouveau quiet splash username=oyuncu hostname=los nocomponents=locales,tzdata,keyboard-configuration" \
     "$@"

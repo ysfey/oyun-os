@@ -10,3 +10,13 @@ name.image = Image.Text("Loser OS", 0.7, 0.7, 0.8, 1, "DejaVu Sans 32");
 name.sprite = Sprite(name.image);
 name.sprite.SetX(Window.GetWidth() / 2 - name.image.GetWidth() / 2);
 name.sprite.SetY(Window.GetHeight() / 2 + 16);
+
+message.sprite = Sprite();
+
+fun show_message(text) {
+    message.image = Image.Text(text, 1, 1, 1, 1, "DejaVu Sans 28");
+    message.sprite.SetImage(message.image);
+    message.sprite.SetX(Window.GetWidth() / 2 - message.image.GetWidth() / 2);
+    message.sprite.SetY(Window.GetHeight() * 0.8);
+}
+Plymouth.SetDisplayMessageFunction(show_message);

@@ -9,7 +9,7 @@ if [ "${1:-}" = --check ]; then check=1; shift; fi
 
 tool=$(cat "${1:?usage: oyun-ayar [--check] ENTRY.ayar}")
 case $tool in
-    gamepad | wifi | oyun | kapat) ;;
+    gamepad | wifi | ses | oyun | kapat) ;;
     *) echo "oyun-ayar: unknown tool: $tool" >&2; exit 2 ;;
 esac
 [ -n "$check" ] || exec oyun-ekran "$tool"

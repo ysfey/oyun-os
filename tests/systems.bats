@@ -45,6 +45,7 @@ setup() {
 @test "Select + Start leaves the game and saves are kept on the save partition" {
     for line in 'input_quit_gamepad_combo = "4"' 'quit_press_twice = "false"' \
         'input_max_users = "2"' 'video_fullscreen = "true"' 'autosave_interval = "10"' \
+        'savestate_auto_save = "true"' 'savestate_auto_load = "true"' 'input_menu_toggle_gamepad_combo = "2"' \
         'savefile_directory = "/home/oyuncu/kayitlar"' \
         'savestate_directory = "/home/oyuncu/kayitlar"' \
         'input_joypad_driver = "udev"' \
@@ -79,4 +80,8 @@ setup() {
         run bash "$root/usr/local/bin/oyun-session"
     [ "$status" -eq 0 ]
     [ "$(xargs < "$BATS_TEST_TMPDIR/sira")" = "oyun-ekran ilk es-de" ]
+}
+
+@test "the hardware clock stays the way Windows keeps it" {
+    [ "$(tail -n 1 "$root/etc/adjtime")" = LOCAL ]
 }

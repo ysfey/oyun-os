@@ -22,6 +22,8 @@ intel-media-va-driver
 mesa-vulkan-drivers
 libgl1-mesa-dri
 systemd-zram-generator
+systemd-timesyncd
+rtkit
 exfatprogs
 gdisk
 parted

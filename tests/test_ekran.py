@@ -93,6 +93,24 @@ class Pages(unittest.TestCase):
         self.screen.actions = lambda: self.fail("the screen was shown")
         ekran.gamepad(self.screen, True)
 
+    def test_the_volume_follows_the_gamepad_and_stays_in_range(self):
+        for start, keys, wanted in ((95, ["right", "right", "ok"], ["100%"]), (50, ["left", "back"], ["45%"]),
+                                    (0, ["left", "ok"], [])):
+            self.play(*keys)
+            calls = []
+
+            def run(command, **_options):
+                calls.append(command)
+                return mock.Mock(returncode=0, stdout=f"Volume: front-left: 1 / {start}% / 0 dB")
+            with mock.patch("subprocess.run", run):
+                ekran.sound_page(self.screen)
+            self.assertEqual([c[-1] for c in calls if "set-sink-volume" in c], wanted)
+
+    def test_pairing_help_names_no_brand(self):
+        shown = " ".join(ekran.PAIRING_HELP)
+        self.assertIn("alıcı", shown)
+        self.assertNotRegex(shown, "Xbox|PlayStation")
+
     def test_power_off_can_be_cancelled(self):
         self.play("down", "down", "ok")
         with mock.patch("subprocess.run") as run:

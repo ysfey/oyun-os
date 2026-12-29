@@ -4,10 +4,12 @@
   oyun-ekran ilk       ask for a gamepad, only while none is connected
   oyun-ekran gamepad   add a wireless gamepad
   oyun-ekran wifi      connect to Wi-Fi
+  oyun-ekran ses       volume
   oyun-ekran oyun      how to add games
   oyun-ekran kapat     power off or restart
 """
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -29,6 +31,11 @@ KEYS = {
     "#+=": ["!?#$%&*+=/", "()[]{}<>|\\", "'\":;,^~`-_", "€£.@123456"],
 }
 NEXT = {"abc": "ABC", "ABC": "#+=", "#+=": "abc"}
+PAIRING_HELP = [
+    "USB alıcısı varsa tak ve gamepad'i aç. Bu kadar.",
+    "Bluetooth için gamepad'i eşleştirme moduna al:",
+    "ışık hızlı yanıp sönene kadar eşleştirme düğmesini basılı tut.",
+]
 SPECIAL = ["Harfler", "Boşluk", "Sil", "Bağlan"]
 
 
@@ -271,12 +278,11 @@ def gamepad(screen, first):
                 continue
             if state == "yok":
                 screen.text("Kablosuz bağlantı bulunamadı.", 26, 5, BAD)
-                screen.text("Gamepad'i USB kablosuyla tak.", 36, 5)
+                screen.text("USB alıcısını veya kablosunu tak, gamepad'i aç.", 36, 5)
             else:
-                screen.text("Gamepad'i eşleştirme moduna al:", 24, 5)
-                screen.text("Xbox: üstteki küçük eşleştirme düğmesine basılı tut", 35, 4, SOFT)
-                screen.text("PlayStation: SHARE (CREATE) + PS düğmesine basılı tut", 42, 4, SOFT)
-                screen.text("Diğerleri: ışık hızlı yanıp sönene kadar eşleştirme düğmesi", 49, 4, SOFT)
+                screen.text(PAIRING_HELP[0], 25, 5)
+                screen.text(PAIRING_HELP[1], 39, 4, SOFT)
+                screen.text(PAIRING_HELP[2], 46, 4, SOFT)
                 line, color = {
                     "ariyor": ("Aranıyor" + "." * (int(now * 2) % 4), TEXT),
                     "baglaniyor": (f"{name} bağlanıyor...", TEXT),
@@ -334,6 +340,32 @@ def games_page(screen):
     ])
 
 
+def sound_page(screen):
+    sink = ["pactl", "set-sink-volume", "@DEFAULT_SINK@"]
+    found = subprocess.run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], capture_output=True, text=True, check=False)
+    level = re.search(r"(\d+)%", found.stdout)
+    if found.returncode != 0 or not level:
+        screen.message("Ses", ["Ses çıkışı bulunamadı."], BAD)
+        return
+    level = min(100, int(level[1]))
+    while True:
+        for action in screen.actions():
+            if action in ("ok", "back", "start"):
+                return
+            new = {"left": level - 5, "right": level + 5, "down": level - 5, "up": level + 5}.get(action, level)
+            new = max(0, min(100, new))
+            if new != level:
+                level = new
+                subprocess.run(sink + [f"{level}%"], capture_output=True, text=True, check=False)
+        screen.page("Ses", "Sol / Sağ: Değiştir     A: Tamam")
+        screen.text(f"%{level}", 32, 12)
+        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6), int(screen.height * .05))
+        pygame.draw.rect(screen.window, (35, 35, 62), bar, border_radius=12)
+        bar.width = bar.width * level // 100
+        pygame.draw.rect(screen.window, MARK, bar, border_radius=12)
+        screen.show()
+
+
 def power_page(screen):
     chosen = screen.choose("Kapat", ["Kapat", "Yeniden başlat", "Vazgeç"])
     if chosen in (0, 1):
@@ -344,6 +376,7 @@ PAGES = {
     "ilk": lambda screen: gamepad(screen, True),
     "gamepad": lambda screen: gamepad(screen, False),
     "wifi": wifi_page,
+    "ses": sound_page,
     "oyun": games_page,
     "kapat": power_page,
 }

@@ -44,5 +44,6 @@ check "no other disk is mounted" only_own_disk
 check "SSH accepts keys only" keys_only
 check "Wi-Fi support is installed" test -x /usr/sbin/wpa_supplicant
 check "less than 1.5 GiB of memory is used ($(used_mib) MiB)" memory_ok
+check "idle memory is compressed (zram)" grep -q "^/dev/zram" /proc/swaps
 check "no desktop or browser is installed" no_desktop
 exit "$failed"
