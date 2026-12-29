@@ -19,9 +19,10 @@ cd "$root"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' live/config/includes.chroot)
 shellcheck build/*.sh tests/*.bats live/config/hooks/normal/*.chroot "${scripts[@]}"
 bats tests/apply.bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats \
-    tests/systems.bats
+    tests/systems.bats tests/kur.bats
 python3 tests/test_ekran.py
 python3 tests/test_menu.py
+python3 tests/test_gonder.py
 python3 tests/test_gamepad_bt.py > /dev/null
 
 # Build in a scratch copy so root-owned files never end up in the checkout.

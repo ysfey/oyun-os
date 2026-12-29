@@ -6,10 +6,13 @@
   oyun-ekran gamepad   add a wireless gamepad
   oyun-ekran wifi      connect to Wi-Fi
   oyun-ekran ses       volume
-  oyun-ekran oyun      how to add games
+  oyun-ekran goruntu   television or laptop screen
+  oyun-ekran oyun      add games, from a phone or with the stick
+  oyun-ekran kur       install or update LOS inside the computer
   oyun-ekran kapat     power off or restart
 """
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -26,6 +29,8 @@ import pygame  # noqa: E402
 from pygame._sdl2 import controller  # noqa: E402
 
 import durum  # noqa: E402
+import gonder  # noqa: E402
+import kurulum  # noqa: E402
 import menu  # noqa: E402
 import oyunlar  # noqa: E402
 import wifi  # noqa: E402
@@ -108,6 +113,7 @@ class Screen:
         self.width, self.height = window.get_size()
         self.fonts = {}
         self.background = menu.background(self.width, self.height)
+        self.exposed = True
 
     def font(self, pixels, bold=False):
         if (pixels, bold) not in self.fonts:
@@ -150,6 +156,11 @@ class Screen:
                 self.release()
             elif kind in (pygame.WINDOWEXPOSED, pygame.WINDOWFOCUSGAINED):
                 self.exposed = True
+            elif kind == pygame.WINDOWSIZECHANGED:
+                # A TV was connected or disconnected; pygame has made a new surface.
+                window = pygame.display.get_surface()
+                if window.get_size() != (self.width, self.height):
+                    self.resize(window)
             elif kind == pygame.CONTROLLERBUTTONDOWN:
                 found.append(BUTTONS.get(event.button))
             elif kind == pygame.CONTROLLERBUTTONUP:
@@ -390,7 +401,64 @@ def wifi_page(screen):
         screen.message("Wi-Fi", [problem or "Bağlanamadı."], BAD)
 
 
+SYSTEMS = "/etc/skel/ES-DE/custom_systems/es_systems.xml"
+
+
 def games_page(screen):
+    chosen = screen.choose("Oyun ekle", ["Telefondan veya bilgisayardan (Wi-Fi)", "USB'yi bilgisayara takarak"])
+    if chosen == 0:
+        send_page(screen)
+    elif chosen == 1:
+        stick_page(screen)
+
+
+def send_page(screen):
+    """Shows address, code and QR code while the console takes files."""
+    address = gonder.address()
+    if address is None:
+        screen.message("Oyun gönder", ["Konsol ağa bağlı değil.", "Önce Wi-Fi'ye bağlan."], BAD)
+        return
+    receiver = gonder.Receiver("/media/oyunlar", oyunlar.Library.read_systems(SYSTEMS))
+    code = gonder.qr(f"http://{address}:{gonder.PORT}/#{receiver.code}")
+    try:
+        server = gonder.Server(receiver).__enter__()
+    except OSError as error:
+        print("gonder:", error, flush=True)
+        screen.message("Oyun gönder", ["Aktarım başlatılamadı.", "Konsolu yeniden başlatıp dene."], BAD)
+        return
+    try:
+        while "back" not in screen.actions():
+            screen.page("Oyun gönder", "B: Bitir")
+            left = 44 if code else 12
+            if code:
+                step = max(1, int(screen.height * .5) // len(code))
+                x, y = int(screen.width * .08), int(screen.height * .23)
+                pygame.draw.rect(screen.window, (255, 255, 255), (x, y, step * len(code[0]), step * len(code)))
+                for row, cells in enumerate(code):
+                    for column, dark in enumerate(cells):
+                        if dark:
+                            screen.window.fill((0, 0, 0), (x + column * step, y + row * step, step, step))
+                screen.text("Telefonun kamerasını koda tut", 24, 3.8, SOFT, left)
+                screen.text("veya tarayıcıya şunu yaz:", 30, 3.8, SOFT, left)
+            else:
+                screen.text("Telefonda veya bilgisayarda tarayıcıya yaz:", 27, 3.8, SOFT, left)
+            screen.text(f"{address}:{gonder.PORT}", 37, 6.5, TEXT, left, bold=True)
+            screen.text(f"Kod: {receiver.code}", 48, 6.5, TEXT, left, bold=True)
+            screen.text("Cihaz konsolla aynı Wi-Fi'de olmalı.", 60, 3.8, SOFT, left)
+            current = receiver.current
+            if current:
+                name, received, size = current
+                screen.text(f"%{received * 100 // max(1, size)}   {name[:40]}", 77, 4.2, TEXT, 8)
+            elif receiver.done:
+                screen.text(f"{len(receiver.done)} dosya geldi. Son gelen: {receiver.done[-1][:34]}", 77, 4.2, GOOD, 8)
+            else:
+                screen.text("Dosya bekleniyor", 77, 4.2, SOFT, 8)
+            screen.show()
+    finally:
+        server.__exit__()
+
+
+def stick_page(screen):
     screen.message("Oyun nasıl eklenir?", [
         "1. Konsolu kapat, USB'yi bilgisayara tak.",
         "2. OYUNLAR sürücüsünü, sonra ROMs klasörünü aç.",
@@ -398,6 +466,105 @@ def games_page(screen):
         "nes   snes   megadrive   gba   psx",
         "4. USB'yi geri takıp konsolu aç.",
     ])
+
+
+WISHES = {"otomatik": "Otomatik: televizyon varsa televizyon", "720p": "Televizyon, 720p",
+          "ikisi": "Televizyon ve laptop birlikte", "laptop": "Yalnızca laptop ekranı"}
+WISH_FILE = os.path.expanduser("~/.config/oyun-goruntu")
+
+
+def set_wish(wish):
+    subprocess.run(["oyun-display", "wish", wish], check=False)
+
+
+def display_page(screen):
+    """A choice that shows no picture is taken back by itself."""
+    found = subprocess.run(["xrandr"], capture_output=True, text=True, check=False).stdout
+    screens = re.findall(r"^(\S+) connected", found, re.MULTILINE)
+    tv = [name for name in screens if not name.startswith(("eDP", "LVDS", "DSI"))]
+    try:
+        with open(WISH_FILE, encoding="utf-8") as file:
+            old = file.read().strip()
+    except OSError:
+        old = ""
+    old = old if old in WISHES else "otomatik"
+    hint = f"Televizyon bağlı ({tv[0]})" if tv else "Televizyon görünmüyor. Kabloyu ve televizyonun girişini denetle."
+    chosen = screen.choose("Görüntü", [("✓ " if wish == old else "") + text for wish, text in WISHES.items()], hint)
+    if chosen is None:
+        return
+    new = list(WISHES)[chosen]
+    screen.wait("Görüntü değişiyor", lambda: set_wish(new))
+    end = time.monotonic() + 15
+    while time.monotonic() < end:
+        pressed = screen.actions()
+        if "ok" in pressed:
+            return
+        if "back" in pressed:
+            break
+        screen.page("Görüntü geldi mi?", "A: Evet     B: Hayır")
+        screen.text(f"{int(end - time.monotonic()) + 1} saniye içinde A'ya basmazsan eski haline döner.", 45, 4.6, SOFT)
+        screen.show()
+    screen.wait("Görüntü geri alınıyor", lambda: set_wish(old))
+
+
+def confirmed(screen, disk):
+    """The last question before a disk is erased."""
+    question = kurulum.Confirmation()
+    while True:
+        for action in screen.actions():
+            if action == "back":
+                return False
+            if action in kurulum.ARROWS and question.press(action):
+                return True
+        screen.page("Disk silinecek", "B: Vazgeç")
+        screen.text(kurulum.describe(disk), 22, 5.5, TEXT, bold=True)
+        screen.text("Bu diskteki her şey silinir: Windows, belgeler, fotoğraflar.", 34, 4.4, BAD)
+        screen.text("Bu işlem geri alınamaz.", 41, 4.4, BAD)
+        screen.text("Silip kurmak için yön tuşlarına sırayla bas:", 55, 4, SOFT)
+        for number, way in enumerate(question.wanted):
+            screen.text(kurulum.ARROWS[way], 65, 5, GOOD if number < question.right else TEXT, 14 + number * 15, bold=True)
+        screen.show()
+
+
+def install_page(screen):
+    state = screen.wait("Diskler aranıyor", kurulum.state)
+    if not state or not state["usb"]:
+        screen.message("Laptopa kur", ["Kurulum yalnızca USB'den açılınca yapılır."], BAD)
+        return
+    if not state["diskler"]:
+        screen.message("Laptopa kur", ["Kurulabilecek bir disk bulunamadı.", "En az 16 GB'lık bir iç disk gerekir."], BAD)
+        return
+    if not state["fis"]:
+        screen.message("Laptopa kur", ["Önce şarj aletini tak."], BAD)
+        return
+    chosen = screen.choose("Hangi disk?", [kurulum.describe(disk) for disk in state["diskler"]])
+    if chosen is None:
+        return
+    disk, action = state["diskler"][chosen], "kur"
+    if disk["los"]:
+        answer = screen.choose("Bu diskte LOS var", ["Güncelle: oyunlar ve kayıtlar kalır", "Silip baştan kur", "Vazgeç"])
+        if answer not in (0, 1):
+            return
+        action = ("guncelle", "kur")[answer]
+    if action == "kur" and not confirmed(screen, disk):
+        return
+    job = kurulum.Job(action, disk)
+    while job.running():
+        screen.actions()
+        screen.page("Kuruluyor" if action == "kur" else "Güncelleniyor", "Kapatma, USB'yi ve fişi çekme.")
+        screen.text(f"%{job.percent}", 32, 12, bold=True)
+        bar = pygame.Rect(int(screen.width * .2), int(screen.height * .56), int(screen.width * .6), int(screen.height * .03))
+        pygame.draw.rect(screen.window, CARD, bar, border_radius=bar.height)
+        bar.width = bar.width * job.percent // 100
+        pygame.draw.rect(screen.window, MARK, bar, border_radius=bar.height)
+        screen.text(job.text, 65, 4.6, SOFT)
+        screen.show()
+    if job.problem:
+        screen.message("Tamamlanamadı", [job.problem, "USB'deki LOS çalışmaya devam eder."], BAD)
+        return
+    screen.message("LOS hazır", ["Tamam'a basınca laptop kapanır.", "Kapanınca USB'yi çıkar, sonra laptopu aç."] +
+                   ([job.warning] if job.warning else []), GOOD)
+    subprocess.run(["systemctl", "poweroff"], check=False)
 
 
 def sound_page(screen):
@@ -430,7 +597,7 @@ def power_page(screen):
 def menu_page(screen):
     gamepad(screen, True)
     library = oyunlar.Library("/media/oyunlar/ROMs", os.path.expanduser("~/.local/share/oyun-os/oyunlar.json"),
-                              "/etc/skel/ES-DE/custom_systems/es_systems.xml")
+                              SYSTEMS)
     menu.Menu(screen, library, PAGES).run()
 
 
@@ -440,7 +607,9 @@ PAGES = {
     "gamepad": lambda screen: gamepad(screen, False),
     "wifi": wifi_page,
     "ses": sound_page,
+    "goruntu": display_page,
     "oyun": games_page,
+    "kur": install_page,
     "kapat": power_page,
 }
 

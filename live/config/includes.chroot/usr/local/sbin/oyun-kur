@@ -1,0 +1,315 @@
+#!/bin/bash
+# Installs LOS from the USB stick to a disk inside the computer, and updates it.
+#
+#   oyun-kur list                 what could be installed or updated, as JSON
+#   oyun-kur kur DISK ID          ERASES the disk and installs LOS on it
+#   oyun-kur guncelle DISK ID     writes the unused system slot of an installed LOS
+#   oyun-kur onayla               the running system works: keep it
+#
+# ID comes from "list" and names one disk in one state, so a disk that was
+# swapped or changed since the player chose it is refused.
+set -euo pipefail
+
+export PATH="$PATH:/usr/sbin:/sbin"
+export LC_ALL=C
+medium=${MEDIUM:-/run/live/medium}
+power=${POWER:-/sys/class/power_supply}
+gib=$((1024 * 1024 * 1024))
+smallest=$((16 * gib))
+# From this size on, room for apps is set aside. Adding it later would cost the games.
+with_apps=$((64 * gib))
+work=
+
+fail() {
+    echo "HATA $*"
+    exit 1
+}
+progress() { echo "ILERLE $1 $2"; }
+
+# Only empty folders are ever removed, so a file system that stays mounted is safe.
+cleanup() {
+    [ -n "$work" ] || return 0
+    local name
+    for name in yuva kayit oyun usbefi efi; do
+        if mountpoint -q "${work:?}/$name"; then umount "${work:?}/$name" || true; fi
+        rmdir "${work:?}/${name:?}" 2> /dev/null || true
+    done
+    rmdir "${work:?}" 2> /dev/null || true
+}
+trap cleanup EXIT
+
+disks() {
+    lsblk --json --bytes --paths \
+        --output NAME,TYPE,SIZE,TRAN,RM,RO,MODEL,SERIAL,PTUUID,FSTYPE,PARTN,PARTLABEL,MOUNTPOINTS
+}
+
+# The disk the console started from.
+live_disk() {
+    local source
+    source=$(findmnt -no SOURCE "$medium" || true)
+    [ -n "$source" ] || return 0
+    disks | jq -c --arg source "$source" \
+        '[.blockdevices[] | select(.name == $source or any(.children[]?; .name == $source))][0] // empty'
+}
+
+from_usb() { [ "$(live_disk | jq -r '.tran == "usb" and .type == "disk"')" = true ]; }
+
+plugged_in() {
+    local supply battery=
+    for supply in "$power"/*; do
+        [ -e "$supply/type" ] || continue
+        case $(cat "$supply/type") in
+            Mains) if [ "$(cat "$supply/online")" = 1 ]; then return 0; fi ;;
+            Battery) if [ "$(cat "$supply/scope" 2> /dev/null)" != Device ]; then battery=1; fi ;;
+        esac
+    done
+    # A computer without a battery is always plugged in.
+    [ -z "$battery" ]
+}
+
+# Disks inside the computer that nothing uses. Never the stick, never removable ones.
+targets() {
+    local live entry
+    live=$(live_disk | jq -r .name)
+    [ -n "$live" ] || { echo '[]'; return 0; }
+    disks | jq -c --arg live "$live" --argjson smallest "$smallest" '.blockdevices[]
+        | select(.type == "disk" and .name != $live and .tran != "usb" and (.rm | not) and (.ro | not)
+            and .size >= $smallest and (.name | test("^/dev/(sd|nvme|mmcblk|vd)") and (test("boot|rpmb") | not))
+            and ([.. | objects | .mountpoints[]? | select(. != null)] | length == 0))
+        | {yol: .name, ad: ((.model // "Disk") | gsub("^ +| +$"; "")), boyut: .size,
+            windows: any(.children[]?; .fstype == "ntfs" or .fstype == "BitLocker"),
+            los: ([.children[]?.partlabel] | contains(["LOS-EFI", "LOS-A", "LOS-B", "LOS-KAYIT"])),
+            ham: [.name, .model, .serial, .size, .ptuuid]}' |
+        while read -r entry; do
+            jq -c --arg id "$(jq -c .ham <<< "$entry" | sha256sum | cut -c1-16)" \
+                'del(.ham) + {kimlik: $id}' <<< "$entry"
+        done | jq -sc .
+}
+
+list() {
+    local usb=false plugged=false
+    if from_usb; then usb=true; fi
+    if plugged_in; then plugged=true; fi
+    targets | jq -c --argjson usb "$usb" --argjson plugged "$plugged" '{usb: $usb, fis: $plugged, diskler: .}'
+}
+
+partition_path() {
+    case $1 in
+        *[0-9]) echo "${1}p$2" ;;
+        *) echo "$1$2" ;;
+    esac
+}
+
+# Prints the target as JSON, after every check that must hold before writing.
+checked_target() {
+    local found
+    from_usb || fail "Bu işlem yalnızca USB'den açılınca yapılır."
+    plugged_in || fail "Şarj aletini tak ve yeniden dene."
+    found=$(targets | jq -c --arg disk "$1" --arg id "$2" '.[] | select(.yol == $disk and .kimlik == $id)')
+    [ -n "$found" ] || fail "Seçilen disk bulunamadı veya değişti."
+    echo "$found"
+}
+
+mounted() { # mounted NAME DEVICE [OPTIONS]: mounts below the work folder
+    mkdir -p "${work:?}/$1"
+    mount -o "${3:-rw}" "$2" "${work:?}/$1"
+}
+unmounted() { umount "${work:?}/$1"; }
+
+used() { df -B1 --output=used "$1" | tail -n 1; }
+
+# copy FROM_PERCENT TO_PERCENT TEXT TARGET SOURCE...: copies and tells how far it is
+copy() {
+    local from=$1 to=$2 text=$3 target=$4 total start done job
+    shift 4
+    total=$(du -scb "$@" | tail -n 1 | cut -f1)
+    start=$(used "$target")
+    rsync -rlt --exclude=/lost+found "$@" "$target/" &
+    job=$!
+    while kill -0 "$job" 2> /dev/null; do
+        done=$(($(used "$target") - start))
+        ((done <= total)) || done=$total
+        ((done >= 0)) || done=0
+        progress $((from + (to - from) * done / (total + 1))) "$text"
+        sleep 1
+    done
+    wait "$job"
+    sync -f "$target"
+}
+
+# Fills one system slot from the running system and reads it back.
+write_slot() { # write_slot DEVICE LABEL FROM_PERCENT TO_PERCENT
+    local device=$1 label=$2 from=$3 to=$4 file middle
+    middle=$((from + (to - from) * 2 / 3))
+    wipefs --quiet --all "$device"
+    mkfs.ext4 -q -F -m 0 -L "$label" "$device"
+    mounted yuva "$device"
+    copy "$from" "$middle" "Sistem kopyalanıyor" "$work/yuva" "$medium/live"
+    unmounted yuva
+    blockdev --flushbufs "$device"
+    progress "$middle" "Kopya denetleniyor"
+    mounted yuva "$device" ro
+    for file in vmlinuz initrd.img slot.cfg filesystem.squashfs; do
+        cmp "$medium/live/$file" "$work/yuva/live/$file" || fail "Kopya bozuk çıktı. Disk arızalı olabilir."
+    done
+    unmounted yuva
+}
+
+# GRUB's settings: exactly 1024 bytes, filled up with #.
+write_env() { # write_env FILE NAME=VALUE...
+    local file=$1 text
+    shift
+    text=$(printf '%s\n' '# GRUB Environment Block' "$@" x)
+    text=${text%x}
+    { printf '%s' "$text"; head -c $((1024 - ${#text})) /dev/zero | tr '\0' '#'; } > "$file.yeni"
+    [ "$(stat -c %s "$file.yeni")" = 1024 ] || return 1
+    sync -f "$file.yeni"
+    mv "$file.yeni" "$file"
+    sync -f "$file"
+}
+read_env() { sed -n "s/^$2=//p" "$1"; }
+
+live_partition() { # the path of this partition on the disk the console started from
+    live_disk | jq -r --arg label "$1" '[.children[] | select(.partlabel == $label) | .name][0] // empty'
+}
+
+install_los() {
+    local disk=$1 target size apps=0 count=5 games=0 number label type length device saves
+    target=$(checked_target "$1" "$2") || { echo "$target"; exit 1; }
+    size=$(jq -r .boyut <<< "$target")
+    work=$(mktemp -d)
+    if ((size >= with_apps)); then apps=24 count=6 games=-24G; fi
+
+    progress 1 "Disk hazırlanıyor"
+    # From here on the old content is gone. Unfinished partitions are called yeni-*.
+    sgdisk --zap-all "$disk" > /dev/null
+    while read -r number label type length; do
+        ((number <= count)) || continue
+        sgdisk --new="$number:0:$length" --typecode="$number:$type" \
+            --change-name="$number:yeni-$label" "$disk" > /dev/null
+    done << LIST
+1 LOS-EFI ef00 +256M
+2 LOS-A 8300 +2560M
+3 LOS-B 8300 +2560M
+4 LOS-KAYIT 8300 +6144M
+5 OYUNLAR 0700 $games
+6 UYGULAMALAR 8300 0
+LIST
+    partx --update "$disk" 2> /dev/null || true
+    udevadm settle
+    for ((number = 1; number <= count; number++)); do
+        device=$(partition_path "$disk" "$number")
+        [ -b "$device" ] || fail "Disk bölümlenemedi."
+        wipefs --quiet --all "$device"
+    done
+
+    write_slot "$(partition_path "$disk" 2)" LOS-A 3 50
+    mkfs.ext4 -q -F -m 0 -L LOS-B "$(partition_path "$disk" 3)"
+
+    progress 50 "Kayıtlar ve ayarlar taşınıyor"
+    mkfs.ext4 -q -F -m 0 -L kayitlar "$(partition_path "$disk" 4)"
+    mounted kayit "$(partition_path "$disk" 4)"
+    saves=$(live_partition persistence)
+    if [ -n "$saves" ]; then
+        saves=$(findmnt -nro TARGET "$saves" | grep '^/run/live/persistence/' | head -n 1 || true)
+    fi
+    if [ -n "$saves" ]; then
+        # The installed console gets an SSH identity of its own.
+        rsync -aHAX --exclude=/lost+found --exclude=/var/lib/oyun-ssh "$saves/" "$work/kayit/"
+    fi
+    cp /usr/local/share/oyun-os/persistence.conf "$work/kayit/persistence.conf"
+    unmounted kayit
+
+    mkfs.exfat -L OYUNLAR "$(partition_path "$disk" 5)" > /dev/null
+    if ((apps > 0)); then mkfs.ext4 -q -F -m 0 -L UYGULAMALAR "$(partition_path "$disk" 6)"; fi
+    if mountpoint -q /media/oyunlar; then
+        mounted oyun "$(partition_path "$disk" 5)"
+        if (($(used /media/oyunlar) < $(df -B1 --output=avail "$work/oyun" | tail -n 1))); then
+            copy 55 94 "Oyunlar taşınıyor" "$work/oyun" /media/oyunlar/
+        else
+            echo "UYARI Oyunlar sığmadı, USB'de kaldı."
+        fi
+        unmounted oyun
+    fi
+
+    # The boot files come last, so a half-finished installation never starts.
+    progress 95 "Açılış dosyaları yazılıyor"
+    device=$(partition_path "$disk" 1)
+    mkfs.vfat -F 32 -n LOS-EFI "$device" > /dev/null
+    mounted efi "$device"
+    mounted usbefi "$(live_partition LOS-EFI)" ro
+    cp -r "$work/usbefi/EFI" "$work/usbefi/boot" "$work/efi/"
+    unmounted usbefi
+    # live-boot takes saves from every disk with the right name. The stick's is "persistence".
+    write_env "$work/efi/boot/grub/grubenv" yuva=A deneme=0 ek=persistence-label=LOS-KAYIT
+    unmounted efi
+    number=0
+    for label in LOS-EFI LOS-A LOS-B LOS-KAYIT OYUNLAR UYGULAMALAR; do
+        number=$((number + 1))
+        ((number <= count)) || break
+        sgdisk --change-name="$number:$label" "$disk" > /dev/null
+    done
+    sync
+    udevadm settle
+    boot_entry "$disk"
+    progress 100 "Bitti"
+}
+
+# Puts LOS first in the computer's boot list. Most computers also start it
+# without the entry, so a firmware that refuses is no reason to stop.
+boot_entry() {
+    local old
+    for old in $(efibootmgr 2> /dev/null | sed -nE 's/^Boot([0-9A-F]{4})\*? LOS(\t.*)?$/\1/p'); do
+        efibootmgr --quiet --bootnum "$old" --delete-bootnum || true
+    done
+    efibootmgr --quiet --create --disk "$1" --part 1 --label LOS --loader '\EFI\BOOT\BOOTX64.EFI' ||
+        echo "oyun-kur: no boot entry" >&2
+}
+
+update_los() {
+    local disk=$1 target env current slot number state
+    target=$(checked_target "$1" "$2") || { echo "$target"; exit 1; }
+    [ "$(jq -r .los <<< "$target")" = true ] || fail "Bu diskte LOS kurulu değil."
+    work=$(mktemp -d)
+    progress 1 "Güncelleme hazırlanıyor"
+    mounted efi "$(partition_path "$disk" 1)"
+    env="$work/efi/boot/grub/grubenv"
+    current=$(read_env "$env" yuva)
+    state=$(read_env "$env" deneme)
+    # An update that was never confirmed is not worth keeping: the other slot is.
+    if [ "$state" = 1 ] || [ "$state" = 2 ]; then
+        if [ "$current" = B ]; then current=A; else current=B; fi
+        write_env "$env" "yuva=$current" deneme=0 ek=persistence-label=LOS-KAYIT
+    fi
+    if [ "$current" = B ]; then slot=A number=2; else slot=B number=3; fi
+    write_slot "$(partition_path "$disk" "$number")" "LOS-$slot" 3 97
+    write_env "$env" "yuva=$slot" deneme=1 ek=persistence-label=LOS-KAYIT
+    unmounted efi
+    sync
+    progress 100 "Bitti"
+}
+
+# After an update GRUB goes back to the old system unless this has run.
+confirm() {
+    local device env
+    device=$(live_partition LOS-EFI)
+    [ -n "$device" ] || return 0
+    work=$(mktemp -d)
+    mounted efi "$device" ro
+    env="$work/efi/boot/grub/grubenv"
+    case $(read_env "$env" deneme) in
+        1 | 2)
+            mount -o remount,rw "$work/efi"
+            write_env "$env" "yuva=$(read_env "$env" yuva)" deneme=0 "ek=$(read_env "$env" ek)"
+            ;;
+    esac
+    unmounted efi
+}
+
+case ${1:-} in
+    list) list ;;
+    kur) install_los "${2:?DISK}" "${3:?ID}" ;;
+    guncelle) update_los "${2:?DISK}" "${3:?ID}" ;;
+    onayla) confirm ;;
+    *) echo "usage: oyun-kur list|kur DISK ID|guncelle DISK ID|onayla" >&2; exit 2 ;;
+esac

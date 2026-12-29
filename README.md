@@ -13,7 +13,13 @@ Eski bir laptopu, televizyona bağlanan ve gamepad ile kullanılan oyun konsolun
 
 `asama-1` dalına gönderilen değişiklikler GitHub Actions'ta derlenir ve denetlenir. Biten imajı indirip doğrulamak için `bash build/get-image.sh ÇALIŞMA_NO`, VirtualBox'ta açmak için `build/test-vm.ps1 -Fresh` kullanın.
 
+## Kurulum ve güncelleme
+
+USB'den açılan LOS'ta **Ayarlar > Laptopa kur**. Kurulum seçilen iç diskteki **her şeyi siler**. Diskte LOS kuruluysa aynı ekran, oyunları ve kayıtları silmeden günceller. Yeni sürüm açılmazsa sonraki açılışta eski sürüm gelir.
+
 ## Oyun kopyalama
+
+En kolayı: konsolda **Oyun ekle > Telefondan veya bilgisayardan**. Televizyondaki QR kodu telefona okutun, dosyaları seçin. Sayfa yalnızca bu ekran açıkken, yalnızca yerel ağdan ve ekrandaki kodla çalışır.
 
 USB'yi başka bir bilgisayara takın. `OYUNLAR` bölümü Windows'ta da açılır. Oyunları `ROMs` içinde konsolun klasörüne, BIOS dosyalarını `BIOS` klasörüne koyun. Windows diğer bölümler için "biçimlendir" derse kabul etmeyin.
 

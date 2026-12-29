@@ -13,10 +13,15 @@ check() { # check DESCRIPTION COMMAND...
 # No -i: with Turkish rules it misses lines that have an "i" before the match.
 menu_runs() { pgrep -f 'es-de|oyun-ekran menu'; }
 no_failed_units() { [ -z "$(systemctl --failed --no-legend)" ]; }
-five_partitions() {
+all_partitions() {
     local disk
     disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/live/medium)")
-    [ "$(lsblk -nro PARTLABEL "/dev/$disk" | grep -v '^$' | xargs)" = "LOS-EFI LOS-A LOS-B persistence OYUNLAR" ]
+    case $(lsblk -nro PARTLABEL "/dev/$disk" | grep -v '^$' | xargs) in
+        "LOS-EFI LOS-A LOS-B persistence OYUNLAR") ;;
+        # Installed by oyun-kur. Small disks have no partition for apps.
+        "LOS-EFI LOS-A LOS-B LOS-KAYIT OYUNLAR" | "LOS-EFI LOS-A LOS-B LOS-KAYIT OYUNLAR UYGULAMALAR") ;;
+        *) return 1 ;;
+    esac
 }
 saves_persist() { findmnt -rno TARGET | grep -q '^/run/live/persistence/'; }
 only_own_disk() {
@@ -38,8 +43,8 @@ no_desktop() { ! dpkg-query -W -f '${Package}\n' | grep -E '^(firefox-esr|chromi
 
 check "the menu is running" menu_runs
 check "no service has failed" no_failed_units
-check "the stick has its five partitions" five_partitions
-check "saves are kept on the stick" saves_persist
+check "the disk has its partitions" all_partitions
+check "saves are kept on the disk" saves_persist
 check "the game partition is mounted" mountpoint -q /media/oyunlar
 check "no other disk is mounted" only_own_disk
 check "SSH accepts keys only" keys_only

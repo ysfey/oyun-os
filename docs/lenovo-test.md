@@ -11,10 +11,12 @@ Sanal makinede denenemeyen parçalar. Sonucu her satırın yanına yazın.
 **Televizyon**
 - [ ] Görüntü 1080p ve ses televizyondan geliyor.
 - [ ] HDMI'yi çıkarınca görüntü laptopa, takınca televizyona geçiyor.
+- [ ] Ayarlar > Görüntü: televizyon görünüyor. "Televizyon ve laptop birlikte" ve "720p" çalışıyor.
 - [ ] Kapağı kapatınca oyun durmuyor.
 
 **Bağlantılar**
 - [ ] Ayarlar > "Wi-Fi'ye bağlan" ile ev ağına yalnızca gamepad kullanarak bağlanıyor. Yeniden açınca kendisi bağlanıyor.
+- [ ] Telefondan oyun gönderiliyor.
 - [ ] Wi-Fi üzerinden SSH ile girilebiliyor.
 - [ ] Alıcı takılı ve gamepad açıkken eşleştirme ekranı hiç gelmeden menü açılıyor.
 - [ ] Hiç gamepad yokken açılışta "Gamepad'ini bağla" ekranı geliyor ve kablosuz gamepad kendiliğinden eşleşiyor.

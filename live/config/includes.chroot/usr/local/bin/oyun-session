@@ -26,6 +26,11 @@ if [ -n "${DISPLAY:-}" ]; then
     oyun-display audio >> "$log" 2>&1 &
 fi
 
+# The menu has been there for a while: this system works, an update may stay.
+if [ -n "${DISPLAY:-}" ]; then
+    (sleep 20; pgrep -f 'oyun-ekran menu' > /dev/null && sudo -n oyun-kur onayla) >> "$log" 2>&1 &
+fi
+
 crashes=()
 while true; do
     # Asks for a gamepad first while none is connected.

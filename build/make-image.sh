@@ -28,7 +28,7 @@ cp "$binary"/live/vmlinuz-* "$work/slot/live/vmlinuz"
 cp "$binary"/live/initrd.img-* "$work/slot/live/initrd.img"
 cat > "$work/slot/live/slot.cfg" <<CFG
 menuentry "Loser OS" {
-    linux (\$slot)/live/vmlinuz $params live-media=/dev/disk/by-partuuid/\$slot_uuid
+    linux (\$slot)/live/vmlinuz $params live-media=/dev/disk/by-partuuid/\$slot_uuid \$ek
     initrd (\$slot)/live/initrd.img
 }
 CFG

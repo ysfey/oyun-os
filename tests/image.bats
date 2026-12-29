@@ -157,7 +157,8 @@ mount_partition() {
     missing=$(for name in xpad zram; do
         find "$root/usr/lib/modules" -name "$name.ko*" | grep -q . || echo "$name"
     done
-    for path in usr/lib/systemd/system-generators/zram-generator usr/libexec/rtkit-daemon \
+    for path in usr/sbin/mkfs.vfat usr/bin/efibootmgr usr/bin/qrencode usr/bin/rsync \
+        usr/lib/systemd/system-generators/zram-generator usr/libexec/rtkit-daemon \
         etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service; do
         [ -e "$root/$path" ] || [ -L "$root/$path" ] || echo "$path"
     done)

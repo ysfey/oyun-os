@@ -42,6 +42,8 @@ plan() {
     if [ -z "$(number_of "$disk" LOS-EFI)" ] || [ -z "$(number_of "$disk" LOS-A)" ]; then
         skip "the live medium has no Loser OS system partitions"
     fi
+    # An installed console got all its partitions from oyun-kur.
+    [ -z "$(number_of "$disk" LOS-KAYIT)" ] || return 0
     unknown=$(jq -r '.children[].partlabel // "(unnamed)"' <<< "$disk" |
         grep -vxE 'LOS-EFI|LOS-A|(yeni-)?(LOS-B|persistence|OYUNLAR)' || true)
     [ -z "$unknown" ] || skip "unknown partition: $unknown"

@@ -34,6 +34,9 @@ user-setup
 live-tools
 uuid-runtime
 rsync
+dosfstools
+efibootmgr
+qrencode
 iproute2
 keyboard-configuration
 console-setup

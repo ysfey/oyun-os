@@ -17,9 +17,10 @@ jobs:
     steps:
       - run: apt-get update -q && apt-get install -y -q --no-install-recommends bats jq shellcheck openssh-server nftables libxml2-utils gettext python3-pygame python3-dbus python3-gi python3-dbusmock fonts-dejavu-core
       - uses: actions/checkout@v4
-      - run: bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats tests/systems.bats
+      - run: bats tests/session.bats tests/disk.bats tests/ssh.bats tests/display.bats tests/systems.bats tests/kur.bats
       - run: python3 tests/test_ekran.py
       - run: python3 tests/test_menu.py
+      - run: python3 tests/test_gonder.py
       - run: python3 tests/test_gamepad_bt.py > /dev/null
       - run: msgfmt --check-format -o /dev/null build/tr.po
       - if: always()

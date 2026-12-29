@@ -11,6 +11,7 @@ import time
 import pygame
 
 import durum
+import kurulum
 import oyunlar
 
 TEXT, SOFT, DIM, DARK = (238, 241, 246), (196, 204, 218), (169, 180, 198), (13, 17, 23)
@@ -106,6 +107,8 @@ class Menu:
                 self.settings()
             else:
                 self.pages[{"Oyun ekle": "oyun", "Gamepad": "gamepad", "Wi-Fi": "wifi", "Kapat": "kapat"}[chosen]](self.screen)
+                if chosen == "Oyun ekle":
+                    self.library.scan()
 
     def open_quick(self):
         if self.panel == "quick":
@@ -155,6 +158,7 @@ class Menu:
         elif not games:
             if action == "ok":
                 self.pages["oyun"](self.screen)
+                self.library.scan()
         elif self.on_tabs:
             # The tabs are below the row, but above the grid.
             if action in ("ok", "down" if self.grid else "up"):
@@ -205,14 +209,19 @@ class Menu:
         return process.returncode, time.monotonic() - began
 
     def settings(self):
+        rows = [("Görüntü", "goruntu"), ("Ses", "ses"), ("Wi-Fi", "wifi"), ("Kablosuz gamepad ekle", "gamepad")]
+        # An installed console has nothing to install.
+        if (kurulum.state() or {}).get("usb"):
+            rows.append(("Laptopa kur", "kur"))
+        rows.append(("LOS hakkında", None))
         while True:
-            chosen = self.screen.choose("Ayarlar", ["Ses", "Wi-Fi", "Kablosuz gamepad ekle", "LOS hakkında"])
+            chosen = self.screen.choose("Ayarlar", [text for text, _ in rows])
             if chosen is None:
                 return
-            if chosen == 3:
-                self.about()
+            if rows[chosen][1]:
+                self.pages[rows[chosen][1]](self.screen)
             else:
-                self.pages[("ses", "wifi", "gamepad")[chosen]](self.screen)
+                self.about()
 
     def about(self):
         try:
@@ -408,7 +417,7 @@ class Menu:
 
     def draw_empty(self):
         self.write("Henüz oyun yok", 64, 420, 60, bold=True)
-        self.write("Oyunlarını USB'deki OYUNLAR sürücüsüne kopyala.", 64, 500, 34, DIM, width=self.wide - 128)
+        self.write("Telefonundan Wi-Fi ile gönder ya da USB'ye kopyala.", 64, 500, 34, DIM, width=self.wide - 128)
         self.button("Nasıl eklenir?", 570)
 
     def button(self, text, y, triangle=False):

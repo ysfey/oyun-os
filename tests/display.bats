@@ -35,6 +35,21 @@ DP-1 disconnected (normal left inverted right x axis y axis)"
     [ "$output" = "eDP-1 1366x768" ]
 }
 
+@test "follows the player's choice of screen" {
+    tv="$laptop
+HDMI-1 connected (normal left inverted right x axis y axis) 1430mm x 800mm
+   1920x1080     60.00 +
+   1280x720      60.00"
+    for expected in "otomatik HDMI-1 1920x1080" "ikisi HDMI-1 1920x1080" "720p HDMI-1 1280x720" "laptop eDP-1 1366x768"; do
+        read -r wish wanted <<< "$expected"
+        run bash "$display" choose "$wish" <<< "$tv"
+        [ "$output" = "$wanted" ]
+    done
+    # The choice must never leave the console without a picture.
+    run bash "$display" choose 720p <<< "$laptop"
+    [ "$output" = "eDP-1 1366x768" ]
+}
+
 @test "prints nothing when no screen is connected" {
     run bash "$display" choose <<< "HDMI-1 disconnected (normal left inverted right x axis y axis)"
     [ "$status" -eq 0 ]

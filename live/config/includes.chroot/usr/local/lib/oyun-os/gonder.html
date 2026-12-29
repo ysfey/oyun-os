@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOS'a oyun gönder</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d1117; color: #eef1f6; font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { font-size: 26px; margin: 0 0 20px; }
+label { display: block; margin: 18px 0 6px; color: #c4ccda; }
+input, select, button { width: 100%; min-height: 50px; border-radius: 8px; border: 1px solid #3a4352;
+  background: #171d27; color: inherit; font: inherit; padding: 10px 14px; }
+#kod { font-size: 24px; letter-spacing: 6px; }
+button { margin-top: 22px; border: 0; background: #59bf40; color: #06210a; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #3b8bea; outline-offset: 2px; }
+ul { list-style: none; padding: 0; margin: 26px 0 0; }
+li { padding: 12px 0; border-top: 1px solid #262e3a; overflow-wrap: anywhere; }
+li span { display: block; color: #a9b4c6; font-size: 15px; }
+li.iyi span { color: #6edc82; }
+li.kotu span { color: #ff9678; }
+progress { width: 100%; height: 8px; accent-color: #3b8bea; }
+p { color: #a9b4c6; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+<h1>LOS'a oyun gönder</h1>
+<form id="form">
+<label for="kod">Televizyondaki kod</label>
+<input id="kod" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required>
+<label for="dosya">Oyun dosyaları</label>
+<input id="dosya" type="file" multiple required>
+<label for="konsol">Konsol</label>
+<select id="konsol">
+<option value="">Dosyadan anla</option>
+<option value="nes">NES</option>
+<option value="snes">SNES</option>
+<option value="megadrive">Mega Drive</option>
+<option value="gba">Game Boy / Advance</option>
+<option value="psx">PlayStation</option>
+<option value="bios">PlayStation BIOS</option>
+</select>
+<button id="gonder">Gönder</button>
+</form>
+<p>Google Drive'daki dosyaları da seçebilirsin. Zip dosyalarında konsolu kendin seç. PlayStation oyununun .cue ve .bin dosyalarını birlikte seç. Aktarım bitene kadar bu sayfayı açık tut.</p>
+<ul id="liste" aria-live="polite"></ul>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TURLER = {
+  nes: "nes fds unf unif", snes: "sfc smc fig swc", megadrive: "md gen smd 68k sms gg",
+  gba: "gba gb gbc", psx: "pbp m3u iso img sub sbi ccd ecm",
+};
+const code = location.hash.slice(1);
+if (/^[0-9]{6}$/.test(code)) $("kod").value = code;
+
+function konsol(file, files) {
+  if ($("konsol").value) return $("konsol").value;
+  const name = file.name.toLowerCase(), kind = name.split(".").pop();
+  if (/^scph.*\.(bin|rom)$/.test(name)) return "bios";
+  for (const [system, kinds] of Object.entries(TURLER)) if (kinds.split(" ").includes(kind)) return system;
+  if (["cue", "bin"].includes(kind) && files.some(f => f.name.toLowerCase().endsWith(".cue"))) return "psx";
+  return null;
+}
+
+function satir(name) {
+  const item = document.createElement("li"), state = document.createElement("span"), bar = document.createElement("progress");
+  item.textContent = name;
+  bar.max = 1; bar.value = 0;
+  item.append(state, bar);
+  $("liste").prepend(item);
+  return {
+    ilerle(part) { bar.value = part; state.textContent = part < 1 ? "%" + Math.floor(part * 100) : "Kaydediliyor"; },
+    bitti(ok, text) { bar.remove(); item.className = ok ? "iyi" : "kotu"; state.textContent = text; },
+  };
+}
+
+function yukle(file, system, row) {
+  return new Promise(resolve => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", "/yukle/" + system + "/" + encodeURIComponent(file.name));
+    request.setRequestHeader("X-Kod", $("kod").value);
+    request.upload.onprogress = event => row.ilerle(event.total ? event.loaded / event.total : 0);
+    request.onload = () => {
+      let text = "Bir sorun çıktı.";
+      try { text = JSON.parse(request.responseText).mesaj; } catch { }
+      row.bitti(request.status === 201, text);
+      resolve();
+    };
+    request.onerror = () => {
+      row.bitti(false, "Gönderilemedi. Konsoldaki ekran açık mı, dosya konsolda zaten var mı?");
+      resolve();
+    };
+    request.send(file);
+  });
+}
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const files = [...$("dosya").files];
+  $("gonder").disabled = true;
+  try {
+    // Asked first: a refusal in the middle of a large file would only look like a broken connection.
+    const answer = await fetch("/kod", { headers: { "X-Kod": $("kod").value } });
+    if (!answer.ok) {
+      satir("Kod").bitti(false, (await answer.json()).mesaj);
+      return;
+    }
+    for (const file of files) {
+      const row = satir(file.name), system = konsol(file, files);
+      if (system) await yukle(file, system, row);
+      else row.bitti(false, "Konsolu anlaşılamadı. Listeden konsolu seçip yeniden gönder.");
+    }
+    $("dosya").value = "";
+  } catch {
+    satir("Bağlantı").bitti(false, "Konsola ulaşılamadı. Televizyondaki ekran açık mı?");
+  } finally {
+    $("gonder").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
