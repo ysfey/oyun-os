@@ -209,7 +209,8 @@ class Menu:
         return process.returncode, time.monotonic() - began
 
     def settings(self):
-        rows = [("Görüntü", "goruntu"), ("Ses", "ses"), ("Wi-Fi", "wifi"), ("Kablosuz gamepad ekle", "gamepad")]
+        rows = [("Görüntü", "goruntu"), ("Ses", "ses"), ("Wi-Fi", "wifi"), ("Kablosuz gamepad ekle", "gamepad"),
+                ("Kayıt yedeği", "yedek")]
         # An installed console has nothing to install.
         if (kurulum.state() or {}).get("usb"):
             rows.append(("Laptopa kur", "kur"))
@@ -218,8 +219,12 @@ class Menu:
             chosen = self.screen.choose("Ayarlar", [text for text, _ in rows])
             if chosen is None:
                 return
-            if rows[chosen][1]:
-                self.pages[rows[chosen][1]](self.screen)
+            page = rows[chosen][1]
+            if page:
+                self.pages[page](self.screen)
+                if page == "yedek":
+                    self.library.history = self.library.read_history()
+                    self.library.scan()
             else:
                 self.about()
 
